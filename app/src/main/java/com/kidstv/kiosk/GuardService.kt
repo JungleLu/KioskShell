@@ -70,6 +70,7 @@ class GuardService : Service() {
     private var ticks = 0
     private var receiver: BroadcastReceiver? = null
     private var lastOverlayCheck = 0L
+    private var lastHomeApplyAt = 0L
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -120,9 +121,28 @@ class GuardService : Service() {
         }
 
         checkOverlayPermission()
+        keepFirmwareHome()
 
         ticks++
         if (ticks % NOTIFY_EVERY_TICKS == 0) updateNotification()
+    }
+
+    /**
+     * 固件主屏属性巡检：固件开机/唤醒会把属性改回原桌面，
+     * 儿童模式开着（且不在临时放行）就每 5 秒补写一次。
+     *
+     * 能力探测不通过时 [FirmwareHome.applyIfNeeded] 首行就用进程内缓存的 false 返回，
+     * 不 fork 子进程，其他品牌没有额外开销。
+     */
+    private fun keepFirmwareHome() {
+        if (!Config.kioskMode || !Config.locked || Config.passOnce) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastHomeApplyAt < 5000L) return
+        lastHomeApplyAt = now
+        try {
+            FirmwareHome.applyIfNeeded(this)
+        } catch (e: Exception) {
+        }
     }
 
     /**

@@ -52,6 +52,12 @@ class BootReceiver : BroadcastReceiver() {
 
         GuardService.start(context)
 
+        // 固件按属性直启桌面的机型：开机被写回默认值后补写回自己（能力探测不通过则跳过）
+        try {
+            if (Config.kioskMode) FirmwareHome.applyIfNeeded(context)
+        } catch (e: Exception) {
+        }
+
         val launch = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 

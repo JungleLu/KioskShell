@@ -142,6 +142,15 @@ class MainActivity : AppCompatActivity() {
         refreshTarget()
         refreshTimeInfo()
 
+        // 固件按属性直启桌面的机型（实测创维酷开）：回到儿童桌面就把属性补回自己。
+        // 能力探测是进程内缓存的，普通机型这里只是一次布尔判断。
+        if (Config.kioskMode && Config.locked && !Config.passOnce) {
+            try {
+                FirmwareHome.applyIfNeeded(this)
+            } catch (e: Exception) {
+            }
+        }
+
         // 悬浮窗权限被系统无声收回过（海信固件实测 4~6 分钟一次）。
         // v1.27 起它不是必需品：到点锁屏和开机拉起都改走无障碍通道，
         // 所以这里不再弹窗打断家长，只在家长菜单里给一行状态。
@@ -697,6 +706,13 @@ class MainActivity : AppCompatActivity() {
             item.startsWith("临时回") -> passToStockLauncher()
             item == "结束放行（立即恢复锁定）" -> {
                 Config.passOnce = false
+                // 临时放行时把固件主屏属性还原过，恢复锁定要立刻写回来，不用等下一拍巡检
+                if (Config.kioskMode && Config.locked) {
+                    try {
+                        FirmwareHome.applyIfNeeded(this)
+                    } catch (e: Exception) {
+                    }
+                }
                 Toast.makeText(this, "已恢复锁定", Toast.LENGTH_SHORT).show()
                 refreshTarget()
                 refreshTimeInfo()
@@ -746,6 +762,10 @@ class MainActivity : AppCompatActivity() {
         Config.kioskMode = true
         Config.passOnce = false
         Kiosk.setHomeLocked(this, true)
+        try {
+            FirmwareHome.applyIfNeeded(this)
+        } catch (e: Exception) {
+        }
 
         if (watchServiceOn()) {
             Toast.makeText(this, "已开启", Toast.LENGTH_SHORT).show()
@@ -825,6 +845,10 @@ class MainActivity : AppCompatActivity() {
         Config.locked = false
         Kiosk.exitLockTask(this)
         Kiosk.setHomeLocked(this, false)
+        try {
+            FirmwareHome.restore(this)
+        } catch (e: Exception) {
+        }
         Toast.makeText(this, "已退出，按 HOME 回原桌面", Toast.LENGTH_LONG).show()
 
         // 显式指定系统桌面包名：这时本应用可能刚被撤掉默认桌面身份，
@@ -840,6 +864,12 @@ class MainActivity : AppCompatActivity() {
      */
     private fun passToStockLauncher() {
         Config.passOnce = true
+        // 固件按属性直启桌面的机型：放行期间不还原属性，按 HOME 还是会被固件送回儿童桌面，
+        // 而且一回来 passOnce 就被清掉，放行等于失效。
+        try {
+            FirmwareHome.restore(this)
+        } catch (e: Exception) {
+        }
         Toast.makeText(
             this,
             "已回原桌面；重启、关机或息屏超 3 分钟后恢复锁定",
