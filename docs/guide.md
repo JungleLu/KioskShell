@@ -107,6 +107,9 @@ python3 tools/kiosk.py install 192.168.1.50  # 装 APK + 开无障碍，装完�
 | 索尼（Android TV） | 原生开发者选项 | 标准路径 | ✅ 一般可以 |
 | TCL / 雷鸟 | 部分机型只有「无线调试」，要先配对 | 标准路径 | 视固件 |
 | 当贝 / 天猫 / 腾讯极光盒子 | 原生开发者选项 | 标准路径 | ✅ 盒子一般可以 |
+| 创维 / 酷开（7S715_G32P，Android 8.0，固件 022.008.x） | 网络调试 `adb connect <IP>:5555` | ❌ 不绑第三方无障碍（写了设置也不进 `dumpsys accessibility`，弹「还差一步」）；改走 `FallbackWatchdog` 的用量统计降级看门狗（需 `appops set com.kidstv.kiosk GET_USAGE_STATS allow`） | ❌ 无 device_admin |
+
+**创维 / 酷开 022.008.x 实测补充（2026-12-19）**：HOME 键由固件读 `persist.service.homepage.pkg/.cls` 按组件直启（不走 HOME 解析），每次开机写回 `DEFAULT_HOMEPAGE`；v1.42 的 `FirmwareHome` 会在开机广播 / 回桌面 / 服务巡检时探测该属性并补写回本应用（应用身份 `setprop` 可写，待机唤醒不丢）。**临时回原桌面 / 退出儿童桌面**会把属性还原成原桌面，重新锁定后补写。**冷重启限制**：固件用进程白名单拦第三方开机广播（`inProcWhiteList` / `BroadcastQueue: process is bad`），`BootReceiver` 不执行；系统也不绑手动写入的通知监听/无障碍，所以冷开机仍先到酷开桌面，按一次 `am start -n com.kidstv.kiosk/.MainActivity`（或在应用列表打开一次儿童桌面）后属性重定向与降级看门狗即恢复。彻底开机直达需 root 改只读的 `/system/pcfg/<型号>/config/general_config.xml` 的 `DEFAULT_HOMEPAGE`。**卸载/清数据前先退出儿童桌面**：属性原值存在应用数据里，直接卸载会让 HOME 指向不存在的组件直到重启（root 改过配置的机器会直接没有桌面）。
 
 **每次重装 APK，无障碍授权会失效**（系统行为，绕不过），脚本的 `-EnableWatchdog` 就是补这个的；不重装就不用管。
 

@@ -11,6 +11,18 @@
 - `doctor` 里「还没装」的下一步提示不再写 `<电视IP>` 这种没法直接粘贴的占位符。
 - README / 完整手册 / `SKILL.md` 三处都写明「顺手 Star + Fork」：`SKILL.md` 把它排成**「五步走」的第 1 步**（动手装之前先做，不依赖任何用户信息，装完不再提第二遍），并明确**没登录 GitHub 就算了**——不重试、不装 gh、不问 token，只发链接。
 
+## v1.42
+
+**给「不绑第三方无障碍、按系统属性直启桌面」的固件加一条降级通道（实测创维/酷开 7S715_G32P，Android 8.0，固件 022.008.x）。**
+
+- **现象**：APK 能装、儿童模式能开，但无障碍服务始终不被系统绑定（`dumpsys accessibility` 里 `services:{}`，设置项写了也没用），看门狗（拉回桌面 / 开机自启 / 到点锁屏）全部失效；按 HOME 键也永远回酷开桌面，因为固件不按 `ACTION_MAIN + CATEGORY_HOME` 解析，而是读 `persist.service.homepage.pkg/.cls` 按组件直启，并且每次开机把这两个属性写回 `general_config.xml` 的 `DEFAULT_HOMEPAGE`。
+- **改法 1（能力探测）**：新增 `FirmwareHome.kt`。仅当固件存在 `persist.service.homepage.pkg` 且非空时才动作（探测结果进程内缓存，普通机型首次探测为空后不再 fork 子进程）；把本应用写进 `.pkg/.cls` 并用读回校验，失败自动回滚；原值存进 SharedPreferences，家长**退出儿童桌面**或**临时回原桌面**时还原，重新锁定后补写。开机广播、回到桌面、服务巡检时补写（该固件可被应用身份 `setprop` 写入，重启前一直生效；待机唤醒不丢）。写入中途被杀留下半写状态时不会把半成品当原值存下来。
+- **改法 2（降级看门狗）**：新增 `FallbackWatchdog.kt`，由 `GuardService` 每秒调用。只有 `KioskWatchService.connected == false`、真正锁着且没在放行、并且放行了 `GET_USAGE_STATS`（`adb shell appops set com.kidstv.kiosk GET_USAGE_STATS allow`，清单已声明 `PACKAGE_USAGE_STATS`）才工作；用 `UsageStatsManager` 增量查当前前台（首次回看一天建基线，之后每拍只查最近几秒），发现跑到别的应用先 `startActivity` 拉回，1.2 秒还没回来则发一条全屏 Intent 通知，由系统进程代为拉起（应对固件拦截后台启动、日志打印 `start activity has denied!` 的情况），回到儿童桌面或不再活跃时把通知收掉；连续拉不回按 2.5s → 30s 退避。清单补声明 `USE_FULL_SCREEN_INTENT`（Android 14 上全屏通知的最后一条路需要）。
+- **可选通道**：`KioskBootListener`（通知监听服务）只在用户显式放行通知使用权后由系统绑定，不读通知内容；实测创维 022.008.x 不绑第三方监听，该机无效，留给会绑的固件。
+- **限制**：该固件开机仍由 `coocaa_guard` / `SkyBootIntent` 读只读的 `DEFAULT_HOMEPAGE` 直启酷开桌面；彻底做到「冷开机直达儿童桌面」需要 root 改 `/system/pcfg/<型号>/config/general_config.xml`。没 root 时依赖开机广播/前台服务生效，若固件连开机广播都拦，则重启后需要家长手动打开一次儿童桌面恢复属性重定向。
+- **卸载注意**：原值只存在应用数据里。开着儿童桌面直接卸载/清数据，固件属性会一直指向已卸载的组件直到重启；先点「退出儿童桌面」再卸载。
+- 只影响上述能力探测命中或无障碍确实未绑定的设备，其他品牌仍走原来的无障碍看门狗。
+
 ## v1.41
 
 **修「进二级页面再返回，家长菜单没了，要重新点家长再答一遍题」。**
