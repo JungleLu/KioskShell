@@ -8,12 +8,27 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!--
+      全屏 Intent 通知：开机拉起（BootReceiver）和无障碍未绑定时的降级拉回（FallbackWatchdog）
+      都靠它当最后一条路。Android 14（targetSdk 34）起非来电/闹钟类应用需要声明并由用户授予，
+      没授予时只是退化成普通通知，不会崩。
+    -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <!--
       跨品牌关键：声明它，安装后才能用 `adb shell pm grant` 拿到手
       （protectionLevel 含 development，shell 可授）。小米/MIUI 固件会拦
       `settings put secure enabled_accessibility_services`，拿到这个权限后
       再写一次就能成功 —— 看门狗（锁桌面）全靠无障碍。普通电视上不需要它。
     -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!--
+      降级看门狗用：无障碍服务没被系统绑定时（实测创维酷开 022.008.x 固件不绑第三方无障碍），
+      FallbackWatchdog 靠「用量统计」判断当前前台是谁。权限是 protected，需要 adb 放行：
+        adb shell appops set com.kidstv.kiosk GET_USAGE_STATS allow
+      没放行时只是降级通道不生效，不影响原有逻辑。
+    -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!--
       跨品牌关键：找「设置类应用」用。各品牌设置程序的包名五花八门（com.xiaomi.mitv.settings、
       com.android.tv.settings、com.tcl.settings……），既不能写死，也没法靠标准 action 反查——

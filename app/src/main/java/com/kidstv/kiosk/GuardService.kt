@@ -71,6 +71,7 @@ class GuardService : Service() {
     private var receiver: BroadcastReceiver? = null
     private var lastOverlayCheck = 0L
     private var lastHomeApplyAt = 0L
+    private val fallbackWatchdog by lazy { FallbackWatchdog(this) }
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -122,6 +123,7 @@ class GuardService : Service() {
 
         checkOverlayPermission()
         keepFirmwareHome()
+        fallbackWatchdog.onTick()
 
         ticks++
         if (ticks % NOTIFY_EVERY_TICKS == 0) updateNotification()
