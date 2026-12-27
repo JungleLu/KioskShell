@@ -65,6 +65,33 @@
         <item name="kioskError">@color/space_error</item>
     </style>
 
+    <!--
+      ============ 锁屏页版（v1.43）============
+
+      窗口在系统眼里是「半透明」的 —— 注意只是"在系统眼里"：内容仍由布局根节点
+      （?attr/kioskBgWindow，不透明渐变）画满，孩子看不到底下的东西。
+      这样盖上去时，下面的播放器只 onPause、不被 onStop，画面 Surface 不会被销毁；
+      解锁 finish() 之后 Surface 还在，不会黑屏（播放器自己得扛得住暂停/恢复，
+      扛不住的例子见 CHANGELOG v1.43）。
+
+      Theme.Kiosk.Lock 写在清单里，系统判断"盖没盖住下面的 Activity"只认清单里的主题，
+      运行时 setTheme 不算。.Cream / .Space 是运行时按皮肤挑的那个，半透明两项必须重复写。
+    -->
+    <style name="Theme.Kiosk.Lock" parent="Theme.Kiosk">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Kiosk.Lock.Cream" parent="Theme.Kiosk.Cream">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Kiosk.Lock.Space" parent="Theme.Kiosk.Space">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <!-- ============ 弹窗版（不能从 Theme.Kiosk 派生，否则会继承全屏 + 背景图） ============ -->
 
     <style name="Theme.Kiosk.Dialog.Cream" parent="Theme.AppCompat.Light.Dialog.Alert">

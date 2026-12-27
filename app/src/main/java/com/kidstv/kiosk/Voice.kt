@@ -51,6 +51,13 @@ object Voice {
         play(ctx, R.raw.voice_rest)
     }
 
+    /** 这句提示音还在不在响。锁屏页判断"底下播放器停没停"前要先问一句，别把自己算进去 */
+    fun busy(): Boolean = try {
+        player?.isPlaying == true
+    } catch (e: Exception) {
+        false
+    }
+
     fun release() {
         try {
             player?.stop()

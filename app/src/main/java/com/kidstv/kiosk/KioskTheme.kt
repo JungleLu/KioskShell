@@ -29,6 +29,17 @@ object KioskTheme {
         activity.setTheme(styleId())
     }
 
+    /**
+     * 锁屏页主题：皮肤照旧，但窗口是「半透明」的（见 themes.xml 的 Theme.Kiosk.Lock），
+     * 下面的播放器才不会被 stop。同样必须在 super.onCreate() 之前调用。
+     */
+    fun applyLock(activity: Activity) {
+        activity.setTheme(
+            if (Config.theme == SPACE) R.style.Theme_Kiosk_Lock_Space
+            else R.style.Theme_Kiosk_Lock_Cream
+        )
+    }
+
     /** 菜单、弹窗里显示的名字 */
     fun displayName(theme: String = Config.theme): String =
         if (theme == SPACE) "深空影院" else "奶油儿童"

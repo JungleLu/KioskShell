@@ -11,6 +11,27 @@
 - `doctor` 里「还没装」的下一步提示不再写 `<电视IP>` 这种没法直接粘贴的占位符。
 - README / 完整手册 / `SKILL.md` 三处都写明「顺手 Star + Fork」：`SKILL.md` 把它排成**「五步走」的第 1 步**（动手装之前先做，不依赖任何用户信息，装完不再提第二遍），并明确**没登录 GitHub 就算了**——不重试、不装 gh、不问 token，只发链接。
 
+## v1.43
+
+**修「解锁后播放界面黑屏，只剩声音」。**
+
+> 在海信 VIDAA_TV（Android 11，MT9653）+ Ghosten Player 上实测，结论分两半：
+> **Ghosten 的「播放器内核」用 Media 3 时已修好；用 MPV (Alpha) 时没修好，仍会卡住。**
+> 日志标记 `KioskLock`：`adb logcat -s KioskLock`。
+
+- 现象：在播放器里看节目，到点弹休息页，解锁回去后播放界面是黑的，只有声音；按返回再重新进节目才好。
+- 根因：锁屏页是不透明的 Activity，盖上去时播放器被系统 `onStop`，Flutter 的 `SurfaceView` 跟着销毁；解锁只是 `finish()` 锁屏页，播放器恢复了声音，却没把画面接到新 Surface 上。按返回再进节目等于整个播放页重建，所以就好了。
+- 改法：锁屏页在系统眼里改成「半透明」Activity（清单主题 `Theme.Kiosk.Lock`，`windowIsTranslucent=true`；**内容由布局根节点画满不透明**，孩子看不到底下）。这样播放器只 `onPause`、不被 `onStop`，画面 Surface 一直在。
+- 实测验证（两种内核下都成立）：锁屏页盖上去后播放器任务 `translucent=true`、底下的 Activity `state=PAUSED stopped=false`（v1.42 是 `stopped=true`）；休息倒计时走完自动 `finish()`，播放器直接回到 `RESUMED`，画面 Surface 没重建过；锁屏页本身截图确认是不透明的。
+- **Ghosten 内核 = Media 3**：✅ 播放中到点 → 锁屏 1 分钟 → 解锁，画面接着放，解锁后连续截图 50 秒每张都在动，没有 ANR。
+- **Ghosten 内核 = MPV (Alpha)**：❌ 没修好。解锁后画面定格、进度不走；补一个方向键只能唤出控制条，播放不恢复；下一次锁屏 `onPause → MPVLib.setOptionString` 卡死，Ghosten ANR 被杀。从 `/data/anr` 的 trace 看，mpv 的主循环卡在 `MediaCodec.dequeueOutputBuffer`（解码器出不了帧），主线程再调 mpv 就跟着卡。v1.42 及以前这台机器上同一内核也反复 ANR（多份 trace 都停在 libmpv），是同一个根，不是这次改出来的。**绕法**：Ghosten → 设置 → 其他设置 → 播放器内核，改成「Media 3」。这不是儿童桌面能替它修的东西，代码里也仍然不写包名。
+- 声音怎么办：新增 `MediaGuard`，锁屏期间申请 `AUDIOFOCUS_GAIN_TRANSIENT`——理会音频焦点的播放器会暂停，解锁归还焦点时自动续播。实测 Ghosten 的 Media 3 内核并不申请焦点（靠 `onPause` 停），这一层对它是空操作，留着给理会焦点的播放器。和到点语音的 `MAY_DUCK` 不同：那边只想压低对方音量，这边要的是休息期间真的停、还得能自动续播。
+- 兜底：几秒后底下还有声音（既不在 `onPause` 停、也不理焦点的播放器），就把儿童桌面拉到前面让它被 stop——退回 v1.42 及以前的行为。这种播放器解锁后停在桌面，黑屏的老毛病也还在。本轮实测没触发过（日志里没有 `audio still audible`），这条路径只有代码审查、没有现场验证。
+- 顺带：清单里 `LockActivity` 去掉 `screenOrientation`。Android 8.0 上半透明 Activity 一旦固定方向会崩（`Only fullscreen activities can request orientation`），电视本来就只有横屏。
+- 仍然不写死品牌 / 应用：没有包名判断。"盖没盖住下面的 Activity"由系统按主题算，"停没停"按媒体流有没有声音判，换哪家播放器都是同一条路。
+- 没测的：v1.42 + Media 3 内核（不知道单换内核够不够）；其它品牌的电视；Ghosten 以外的播放器。
+- 家长验证没动：主界面和锁屏页仍是同一个弹窗、同一个设置项（观看时长 → 家长验证）。
+
 ## v1.42
 
 **给「不绑第三方无障碍、按系统属性直启桌面」的固件加一条降级通道（实测创维/酷开 7S715_G32P，Android 8.0，固件 022.008.x）。**

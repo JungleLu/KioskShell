@@ -93,15 +93,20 @@
             </intent-filter>
         </activity>
 
-        <!-- 到点后盖在最上面的锁屏页 -->
+        <!--
+          到点后盖在最上面的锁屏页。
+          主题必须是 Theme.Kiosk.Lock（半透明）：下面的播放器才不会被 stop，解锁后视频不黑屏（v1.43）。
+          不写 screenOrientation —— Android 8.0 上半透明 Activity 一旦固定方向就崩
+          （"Only fullscreen activities can request orientation"），电视本来就只有横屏。
+        -->
         <activity
             android:name=".LockActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTask"
-            android:screenOrientation="landscape"
-            android:taskAffinity="com.kidstv.kiosk.lock" />
+            android:taskAffinity="com.kidstv.kiosk.lock"
+            android:theme="@style/Theme.Kiosk.Lock" />
 
         <!-- 家长设置页：时长 / 验证方式 / 语音 -->
         <activity
