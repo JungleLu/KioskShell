@@ -1,8 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  观看时长设置（v1.44）：一列 9 行放不下一屏（最上面一行会被顶出去），改成两列网格。
+  左列：总开关 + 三个时长 + 清零；右列：验证方式、开机自动进、语音、动效、试听、恢复默认。
+  方向键规则在代码里：上下在列内走，左列走到头接到右列；左右是调数值，不换列。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kioskBgWindow">
+    android:background="?attr/kioskBgWindow"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <FrameLayout
+        android:id="@+id/blobs"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -12,109 +27,157 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingStart="60dp"
-            android:paddingTop="16dp"
-            android:paddingEnd="60dp"
-            android:paddingBottom="16dp">
+            android:paddingStart="30dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="30dp"
+            android:paddingBottom="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/time_settings_title"
                 android:textColor="?attr/kioskTitle"
-                android:textSize="26sp"
+                android:textSize="24sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="16dp"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="10dp"
                 android:text="@string/time_settings_tip"
                 android:textColor="?attr/kioskTextDim"
-                android:textSize="13sp" />
+                android:textSize="14sp" />
 
-            <include
-                android:id="@+id/rowSingle"
-                layout="@layout/item_time_row"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
 
-            <include
-                android:id="@+id/rowRest"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                <LinearLayout
+                    android:id="@+id/colLeft"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical">
 
-            <include
-                android:id="@+id/rowDaily"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                    <include
+                        android:id="@+id/rowMaster"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
 
-            <include
-                android:id="@+id/rowGate"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                    <include
+                        android:id="@+id/rowSingle"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
 
-            <include
-                android:id="@+id/rowAuto"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                    <include
+                        android:id="@+id/rowRest"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
 
-            <include
-                android:id="@+id/rowVoice"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                    <include
+                        android:id="@+id/rowDaily"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
 
-            <include
-                android:id="@+id/rowPreview"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                    <include
+                        android:id="@+id/rowReset"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+                </LinearLayout>
 
-            <include
-                android:id="@+id/rowReset"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp" />
+                <Space
+                    android:layout_width="12dp"
+                    android:layout_height="1dp" />
 
-            <include
-                android:id="@+id/rowDefault"
-                layout="@layout/item_time_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp" />
+                <LinearLayout
+                    android:id="@+id/colRight"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical">
 
-            <TextView
+                    <include
+                        android:id="@+id/rowGate"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowAuto"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowVoice"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowMotion"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowPreview"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowDefault"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/btnBack"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="?attr/kioskPill"
-                android:clickable="true"
-                android:focusable="true"
-                android:minWidth="180dp"
-                android:paddingStart="44dp"
-                android:paddingTop="14dp"
-                android:paddingEnd="44dp"
-                android:paddingBottom="14dp"
-                android:text="@string/back"
-                android:textColor="?attr/kioskText"
-                android:textSize="18sp"
-                android:gravity="center" />
+                style="@style/KioskPill">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:rotation="180"
+                    android:src="@drawable/ic_pass"
+                    app:tint="?attr/kioskAccent" />
+
+                <TextView
+                    style="@style/KioskPillText"
+                    android:text="@string/back" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

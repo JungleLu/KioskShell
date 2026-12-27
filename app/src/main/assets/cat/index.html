@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>cat</title>
+<style>
+  /* 透明页面：猫直接画在桌面 / 锁屏页上面 */
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<script>
+  // 出错先记下来，再告诉原生把自己藏起来（原生那边桌面照常可用，只是没有猫）
+  window.__err = '';
+  window.addEventListener('error', function (e) {
+    window.__err = String((e && e.message) || e);
+    try { if (window.KioskCat) KioskCat.fail(window.__err); } catch (_) {}
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__err = String(e && e.reason);
+    try { if (window.KioskCat) KioskCat.fail(window.__err); } catch (_) {}
+  });
+  // 电视上 WebView 的 devicePixelRatio 通常是 2，画布像素就是控件的 4 倍，老 GPU 吃力；
+  // 封到 1.5 已经足够清楚
+  (function () {
+    var real = window.devicePixelRatio || 1;
+    if (real > 1.5) {
+      Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 1.5; } });
+    }
+  })();
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="kurocat-engine.js"></script>
+<script>
+/*
+ * KuroCat（MIT，github.com/qianyiai/KuroCat）的 2D 小猫引擎，跑在儿童桌面的透明 WebView 里。
+ * kurocat-engine.js 是它 catEngine.ts 的原样打包（只把两处 Vite 专有的资源写法换成了空地址），
+ * 形象、呼吸、眨眼、耳朵尾巴、表情和小动作全是它自己的。这里只做"电视 + 遥控器"的适配：
+ *   1. 不画桌面前景（键盘、鼠标），用取景框把猫放大居中
+ *   2. 眼神方向由原生喂进来（焦点走到哪看哪），代替桌面版的鼠标跟随
+ *   3. 没人按遥控器时它按自己的节奏来：约 3 秒后东张西望 / 抖耳朵，10 秒打哈欠，
+ *      13 秒打盹，20 秒睡着；每按一下键原生调一次 cat.key()
+ * 原生通过 window.cat.* 调用；引擎通过 window.KioskCat.* 回报（ready / fail / log）。
+ */
+(function () {
+  'use strict';
+  var K = window.KuroCat;
+  var native = window.KioskCat;
+  if (!K || !K.KuroCatEngine) {
+    if (native) native.fail('engine bundle missing');
+    return;
+  }
+  // 效果图和电视上都不出声
+  K.catAudio.setEnabled(false);
+  K.catAudio.setMuted(true);
+
+  var cv = document.getElementById('c');
+  var eng = new K.KuroCatEngine(cv, { embedded: true });
+  eng.setMouseVisible(false);
+  eng.setFpsCap(30);                                   // 电视上 30 帧足够，省一半 GPU
+  // 桌面前景（键盘、鼠标、数位板）在电视桌上多余：三个画法在实例上置空
+  eng.drawKeyboard = function () {};
+  eng.drawMiniMouse = function () {};
+  eng.drawPadClick = function () {};
+  // 取景框：引擎的逻辑画布是 420×440，猫只占其中一块（实测所有姿态都在 x120–362 / y60–362 之内）。
+  // 原生 CatView 里的 BOX_* 必须和这里一致
+  var CATBOX = { x: 110, y: 44, w: 264, h: 324 };
+  eng.getViewportTransform = function () {
+    var cw = cv.width, ch = cv.height;
+    var s = Math.min(cw / CATBOX.w, ch / CATBOX.h);
+    return {
+      offsetX: (cw - CATBOX.w * s) / 2 - CATBOX.x * s,
+      offsetY: (ch - CATBOX.h * s) / 2 - CATBOX.y * s,
+      uniformScale: s
+    };
+  };
+  eng.setEyeGazeMode('screen');
+  // 默认小黑猫（KuroCat 的招牌）
+  eng.setCatAppearance('black', null);
+  eng.start();
+
+  var ivPet = 0;
+  window.cat = {
+    // 离开页面停、回来开
+    motion: function (on) { if (on) eng.start(); else eng.stop(); },
+    privacy: function (on) { eng.setPrivacyMode(!!on); },
+    sleep: function () { eng.triggerSleepDemo(); },
+    wake: function () { eng.triggerWakeDemo(); },
+    stretch: function () { eng.triggerWakeDemo(); eng.triggerStretchDemo(); },
+    happy: function () { eng.triggerHappyDemo(2600); },
+    curious: function () { eng.triggerCuriousDemo(2200); },
+    cross: function () { eng.triggerCrossDemo(); },
+    // 每按一下遥控器调一次：睡着就吵醒，醒着就告诉引擎"刚有人动"
+    key: function () {
+      if (eng.asleep) eng.triggerWakeDemo();
+      else eng.lastInputAt = performance.now();
+    },
+    // 摸头 / 挠下巴：一只手来回撸 ~0.9 秒
+    pet: function (zone) {
+      var z = zone === 'chin' ? 'chin' : 'head';
+      var n = 0;
+      clearInterval(ivPet);
+      ivPet = setInterval(function () {
+        eng.applyRemotePet(z);
+        if (++n >= 8) clearInterval(ivPet);
+      }, 110);
+    },
+    look: function (nx, ny) { eng.onGlobalMouseMove(nx, ny); },
+    anchor: function (x, y) { eng.setScreenGazeAnchor({ x: x, y: y }); },
+    resize: function () { eng.resize(); }
+  };
+
+  // 等引擎真的画出第一帧（画布上有不透明的像素）才报"就绪"
+  function hasPixels() {
+    try {
+      var t = document.createElement('canvas');
+      t.width = 24; t.height = 24;
+      var g = t.getContext('2d');
+      g.drawImage(cv, 0, 0, 24, 24);
+      var d = g.getImageData(0, 0, 24, 24).data;
+      for (var i = 3; i < d.length; i += 4) if (d[i] > 8) return true;
+    } catch (e) {}
+    return false;
+  }
+  var tries = 0;
+  function check() {
+    if (window.__err) { if (native) native.fail(window.__err); return; }
+    if (hasPixels()) { if (native) native.ready(); return; }
+    if (++tries < 10) setTimeout(check, 200);
+    else if (native) native.fail('blank canvas');
+  }
+  setTimeout(check, 300);
+})();
+</script>
+</body>
+</html>

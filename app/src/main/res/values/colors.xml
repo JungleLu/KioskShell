@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   两套皮肤共用的语义色。
-  命名规则：cream_* = 奶油儿童（默认），space_* = 深空影院。
+  命名规则：cream_* = 奶油儿童（默认），space_* = 深空影院，night_* = 额度用完页的夜空卡片（不随皮肤变）。
   布局和代码一律不直接引用这里的颜色，只引用 themes.xml 里的主题 attr
   （kioskText / kioskCard…），这样切换主题不用动任何布局。
 -->
@@ -20,6 +20,16 @@
     <color name="cream_dim">#A97690</color>
     <color name="cream_line">#F3C6D9</color>
     <color name="cream_error">#D6336C</color>
+    <!-- v1.44 新增的语义色 -->
+    <color name="cream_on_accent">#FFFFFF</color>
+    <color name="cream_warn">#F28C28</color>
+    <color name="cream_track">#38A97690</color>
+    <color name="cream_key">#FFF4F8</color>
+    <color name="cream_tray">#FFF3F8</color>
+    <color name="cream_tray_line">#BFF3C6D9</color>
+    <color name="cream_blob1">#FFC9E0</color>
+    <color name="cream_blob2">#FFF0C0</color>
+    <color name="cream_blob3">#DCC9FF</color>
 
     <!-- ============ 深空影院 ============ -->
     <color name="space_bg_top">#17203C</color>
@@ -37,5 +47,21 @@
     <!-- 深色底上按下去要用更深的蓝，亮青色配白字会看不清 -->
     <color name="space_press">#1E88C7</color>
     <color name="space_press_deep">#2A93C9</color>
+    <!-- v1.44 新增的语义色 -->
+    <color name="space_on_accent">#0C1220</color>
+    <color name="space_warn">#FFB74D</color>
+    <color name="space_track">#408FA0C4</color>
+    <color name="space_key">#27335C</color>
+    <color name="space_tray">#FFFFFF</color>
+    <color name="space_tray_line">#00FFFFFF</color>
+    <color name="space_blob1">#26396B</color>
+    <color name="space_blob2">#3C2B6E</color>
+    <color name="space_blob3">#174458</color>
+
+    <!-- ============ 夜空卡片（额度用完页） ============ -->
+    <color name="night_top">#2A3B70</color>
+    <color name="night_bottom">#0D1730</color>
+    <color name="night_moon">#FFE08A</color>
+    <color name="night_halo">#8CFFEECD</color>
 
 </resources>

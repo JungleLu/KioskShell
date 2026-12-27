@@ -12,7 +12,7 @@
     <string name="back">返回</string>
 
     <string name="time_settings_title">观看时长</string>
-    <string name="time_settings_tip">左右调数字，上下换行，改完即生效</string>
+    <string name="time_settings_tip">左右调数值，上下换行，左列走到头会接到右列</string>
     <string name="row_single">每次最多看</string>
     <string name="row_rest">每次休息</string>
     <string name="row_daily">每天总共</string>
@@ -33,4 +33,40 @@
     <string name="value_on">开</string>
     <string name="value_off">关</string>
     <string name="minutes">%1$d 分钟</string>
+
+    <!-- ============ v1.44 界面改版 ============ -->
+    <!-- 首页顶部：只显示额度，不显示倒计时秒数 -->
+    <string name="quota_left">还剩 %1$d/%2$d 分钟</string>
+    <string name="quota_unlimited">每天不限</string>
+    <string name="quota_single">每次最多 %1$d 分钟</string>
+    <string name="limit_off_short">时长管控已关</string>
+    <string name="day_over_short">今天用完了，明天再来</string>
+    <string name="resting_short">休息中 · 还剩 %1$d 分 %2$d 秒</string>
+    <!-- 打开应用那 1~3 秒里的回应 -->
+    <string name="launching">正在打开 %1$s…</string>
+    <!-- 小猫 -->
+    <string name="pet_hint">按 OK 摸摸它</string>
+    <string name="pet_toast">呼噜呼噜~</string>
+    <string name="pet_chin_toast">小猫眯起了眼睛</string>
+    <string name="pet_grumpy_toast">摸太多次啦，小猫生气了</string>
+    <!-- 观看时长：v1.44 补上总开关和动效开关 -->
+    <string name="row_master">时长管控</string>
+    <string name="row_motion">界面动效</string>
+    <string name="reset_confirm_title">把今天清零？</string>
+    <string name="reset_confirm_msg">今天的已看时长归零，孩子马上又能接着看。</string>
+    <string name="default_confirm_title">恢复默认？</string>
+    <string name="default_confirm_msg">每次时长、休息时长、每天总额、验证方式、语音开关都会回到默认值。</string>
+    <string name="confirm_yes">确定</string>
+    <string name="cancel">取消</string>
+    <!-- 家长验证 -->
+    <string name="gate_left_tries">还能试 %1$d 次</string>
+    <string name="gate_empty">还没输入</string>
+    <string name="key_diag">按键诊断</string>
+    <!-- 锁屏页：不再教"长按菜单键"（部分固件根本不把菜单键发给应用） -->
+    <string name="lock_hint_rest">点左下角「家长」可提前结束</string>
+    <string name="lock_hint_day">点左下角「家长」，家长可加时</string>
+    <string name="limit_off_toast">时长管控已关，可在「观看时长」里重新打开</string>
+    <!-- 家长菜单 -->
+    <string name="menu_close">关闭</string>
+    <string name="menu_used_today">今天已看 %1$d 分钟</string>
 </resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 额度用完页的夜空卡片：不随皮肤变，两套主题下都是这块深蓝夜空 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/night_bottom"
+        android:startColor="@color/night_top"
+        android:type="linear" />
+    <corners android:radius="28dp" />
+</shape>

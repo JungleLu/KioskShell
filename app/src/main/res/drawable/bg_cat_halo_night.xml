@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  夜空卡片里小猫身后的暖光：卡片里猫靠左下，光的中心也对到那里。
+  和 bg_cat_halo.xml 只差中心点。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerX="0.38"
+        android:centerY="0.7"
+        android:endColor="#00FFEECD"
+        android:gradientRadius="55%p"
+        android:startColor="@color/night_halo"
+        android:type="radial" />
+</shape>

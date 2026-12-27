@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  卡片的焦点 / 按下动效（v1.44，FocusFx.attach 会加载它）。
+  - 焦点：放大 1.06 + 抬起 8dp（阴影跟着变大）
+  - 按下：缩到 0.97、压回去
+  遥控器 OK 和触摸走的是同一套状态变化，不用分别监听。顺序不能动：按下态在焦点态前面。
+  duration 全部 ≤150ms；[Config.motionEnabled] 关掉时代码里不加载它。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator
+                android:duration="110"
+                android:interpolator="@android:interpolator/fast_out_linear_in"
+                android:propertyName="scaleX"
+                android:valueTo="0.97" />
+            <objectAnimator
+                android:duration="110"
+                android:interpolator="@android:interpolator/fast_out_linear_in"
+                android:propertyName="scaleY"
+                android:valueTo="0.97" />
+            <objectAnimator
+                android:duration="110"
+                android:propertyName="translationZ"
+                android:valueTo="2dp" />
+        </set>
+    </item>
+    <item android:state_focused="true">
+        <set>
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleX"
+                android:valueTo="1.06" />
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleY"
+                android:valueTo="1.06" />
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="translationZ"
+                android:valueTo="8dp" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleX"
+                android:valueTo="1" />
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleY"
+                android:valueTo="1" />
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="translationZ"
+                android:valueTo="0dp" />
+        </set>
+    </item>
+</selector>

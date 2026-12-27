@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 线性图标（v1.44，自己画的简单几何）：本身是白色，用的时候在 ImageView 上 app:tint 上主题色 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M3,12 C3,7.03 7.03,3 12,3 C16.97,3 21,7.03 21,12 C21,16.97 16.97,21 12,21 C7.03,21 3,16.97 3,12 Z M10.2,7.6 C10.2,6.6 11,5.8 12,5.8 C13,5.8 13.8,6.6 13.8,7.6 C13.8,8.6 13,9.4 12,9.4 C11,9.4 10.2,8.6 10.2,7.6 Z M6.5,11 L17.5,11 M12,11 L12,15 M12,15 L9,19.2 M12,15 L15,19.2" />
+</vector>

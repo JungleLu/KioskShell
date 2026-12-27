@@ -17,9 +17,33 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
 
+    /** 首页右下角的小猫（v1.44）。WebView 里的引擎起不来时它自己会隐藏，桌面照常 */
+    private lateinit var cat: CatView
+
+    /** 正在打开应用：防连按，并用底部那条「正在打开 xx…」给回应（冷启动要 1~3 秒） */
+    private var launching = false
+    private var launchLabel = ""
+
+    /** 刚从桌面进了目标应用：回到桌面时让猫伸个懒腰 */
+    private var awayToApp = false
+
+    /** 当前排着的应用卡片：焦点落到上面让猫好奇，也用来记住上次选中的那张 */
+    private val appCards = ArrayList<android.view.View>()
+    private var lastCardTag: String? = null
+
     private val handler = Handler(Looper.getMainLooper())
     private var unlockKeyHeld = false
     private var pinDialogShowing = false
+
+    /** 300ms 后才出现：快的应用看不到提示，不闪 */
+    private val launchPillShow = Runnable {
+        binding.launchPill.text = getString(R.string.launching, launchLabel.ifEmpty { "应用" })
+        binding.launchPill.visibility = android.view.View.VISIBLE
+    }
+    private val launchPillHide = Runnable {
+        handler.removeCallbacks(launchPillShow)
+        binding.launchPill.visibility = android.view.View.GONE
+    }
 
     /** 家长动过菜单/门禁，这一轮就别再自动跳应用了 */
     private var suppressAuto = false
@@ -109,6 +133,22 @@ class MainActivity : AppCompatActivity() {
         refreshThemeBtn()
         // 左下角「家长」：看得见的主入口。长按菜单键那条路在部分固件上根本走不通
         binding.parentBtn.setOnClickListener { showPinDialog() }
+        FocusFx.attach(binding.parentBtn, stateAnim = R.animator.pill_state)
+        FocusFx.attach(binding.themeBtn, stateAnim = R.animator.pill_state)
+        FocusFx.blobs(binding.blobs)
+
+        // 右下角的小猫：可聚焦，按 OK 摸它。160×196dp 是取景框的宽高比
+        cat = CatView(this)
+        binding.catSlot.addView(
+            cat,
+            android.widget.FrameLayout.LayoutParams(
+                dp(160), dp(196), android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
+            )
+        )
+        FocusFx.attach(cat, stateAnim = R.animator.pill_state)
+        // 焦点走到哪，猫看到哪；落到应用卡片上会好奇
+        binding.root.viewTreeObserver.addOnGlobalFocusChangeListener { _, next -> onFocusMoved(next) }
+
         refreshTarget()
 
         if (Config.firstRun) {
@@ -122,6 +162,17 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // 长按菜单键中途被打断（锁屏页盖上来）后 unlockKeyHeld 会一直卡在 true，手势就失效了：回到桌面复位
+        unlockKeyHeld = false
+        handler.removeCallbacks(unlockRunnable)
+        launching = false
+        launchPillHide.run()
+        cat.setRunning(true)
+        // 设置页里可能改过「界面动效」开关
+        FocusFx.applyMotion(binding.parentBtn, R.animator.pill_state)
+        FocusFx.applyMotion(binding.themeBtn, R.animator.pill_state)
+        FocusFx.applyMotion(cat, R.animator.pill_state)
 
         // 从诊断页回来：onStop 已经把 suppressAuto 复位了，这里补一刀，
         // 免得家长还没看完结论就被自动送进播放器
@@ -180,10 +231,18 @@ class MainActivity : AppCompatActivity() {
                 handler.post { showParentMenu() }
             }
         }
+
+        // 从目标应用回到桌面：焦点先落回卡片（猫会好奇），落定后让它伸个懒腰
+        if (awayToApp) {
+            awayToApp = false
+            handler.post { if (cat.isReady) cat.stretch() }
+        }
     }
 
     override fun onPause() {
         handler.removeCallbacks(autoLaunchRunnable)
+        launchPillHide.run()
+        cat.setRunning(false)
         Timer.setWatching(true)
         super.onPause()
     }
@@ -219,6 +278,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // 遥控器每按一下都告诉小猫一声（它按"多久没人动"安排打哈欠、打盹、睡着）
+        if (::cat.isInitialized) cat.key()
         // 家长按一下遥控器（方向键/菜单键等）就取消这次自动跳转，慢慢长按即可。
         // 但 HOME / 返回 / 音量 / OK 不算：这些是孩子正常操作，不该被当成家长介入。
         if (!isNonCancelKey(keyCode)) {
@@ -267,6 +328,8 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(unlockRunnable)
         handler.removeCallbacks(autoLaunchRunnable)
+        handler.removeCallbacks(launchPillShow)
+        if (::cat.isInitialized) cat.release()
         super.onDestroy()
     }
 
@@ -282,6 +345,7 @@ class MainActivity : AppCompatActivity() {
         val pm = packageManager
         val row = binding.appsRow
         row.removeAllViews()
+        appCards.clear()
 
         // 还装着的目标应用（按家长勾选的顺序）
         val installed = Config.targets.filter { pkg ->
@@ -306,11 +370,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        // 按数量分档：1 个大卡 / 2 个中卡 / 3 个及以上小卡
+        // 按数量分档：1 个大卡 / 2 个中卡 / 3 个及以上小卡。
+        // iconSize = 托盘里的图标，pad = 图标到托盘边的留白（托盘边长 = 图标 + 两边留白）
         val (cardW, cardH, iconSize, nameSize, pad) = when (installed.size) {
-            1 -> Quint(300, 320, 150, 24f, 26)
-            2 -> Quint(200, 240, 100, 18f, 20)
-            else -> Quint(150, 185, 76, 14f, 14)
+            1 -> Quint(300, 320, 125, 24f, 22)
+            2 -> Quint(200, 240, 88, 18f, 16)
+            else -> Quint(150, 185, 66, 14f, 12)
         }
 
         installed.forEachIndexed { i, pkg ->
@@ -319,8 +384,6 @@ class MainActivity : AppCompatActivity() {
                 pkg = pkg,
                 label = pm.getApplicationLabel(info).toString(),
                 icon = pm.getApplicationIcon(info),
-                cardW = cardW,
-                cardH = cardH,
                 iconSize = iconSize,
                 nameSize = nameSize,
                 pad = pad
@@ -330,8 +393,11 @@ class MainActivity : AppCompatActivity() {
             val lp = android.widget.LinearLayout.LayoutParams(dp(cardW), dp(cardH))
             if (i > 0) lp.marginStart = dp(14)
             row.addView(card, lp)
-            if (i == 0) card.requestFocus()
         }
+
+        // 记住上次选中的卡片：从应用 / 设置页回来，焦点还在那张卡上（以前每次都跳回第一张）
+        val remembered = appCards.firstOrNull { it.tag == lastCardTag }
+        (remembered ?: row.getChildAt(0))?.requestFocus()
 
         binding.hintText.text = statusText()
 
@@ -350,8 +416,12 @@ class MainActivity : AppCompatActivity() {
         card.background = themedDrawable(R.attr.kioskCard)
         card.isFocusable = true
         card.isClickable = true
-        card.alpha = 0.5f
+        card.clipChildren = false
+        card.clipToPadding = false
+        card.elevation = dp(3).toFloat()
+        card.alpha = 0.6f
         card.contentDescription = title
+        FocusFx.attach(card, binding.appsRow)
         card.setOnClickListener {
             Toast.makeText(this, R.string.no_target_toast, Toast.LENGTH_LONG).show()
         }
@@ -390,13 +460,15 @@ class MainActivity : AppCompatActivity() {
         return card
     }
 
-    /** 一张应用卡片：图标 + 名字。焦点框由 kioskCard 的 selector 负责 */
+    /**
+     * 一张应用卡片：图标托盘 + 名字。
+     * 焦点框由 kioskCard 的 selector 负责；放大 / 抬起 / 同屏变暗由 FocusFx 负责；
+     * 投影靠 elevation（背景的圆角决定阴影形状）。
+     */
     private fun buildAppCard(
         pkg: String,
         label: String,
         icon: android.graphics.drawable.Drawable?,
-        cardW: Int,
-        cardH: Int,
         iconSize: Int,
         nameSize: Float,
         pad: Int
@@ -405,9 +477,20 @@ class MainActivity : AppCompatActivity() {
         card.background = themedDrawable(R.attr.kioskCard)
         card.isFocusable = true
         card.isClickable = true
+        card.clipChildren = false
+        card.clipToPadding = false
+        card.elevation = dp(3).toFloat()
         card.contentDescription = label
+        card.tag = pkg
         card.setOnClickListener { onAppCardClick(pkg) }
+        appCards.add(card)
 
+        // 卡片内边距：图标越大留白越多
+        val cardPad = when (iconSize) {
+            125 -> 20
+            88 -> 14
+            else -> 10
+        }
         val box = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             gravity = android.view.Gravity.CENTER
@@ -415,14 +498,10 @@ class MainActivity : AppCompatActivity() {
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setPadding(dp(pad), dp(pad), dp(pad), dp(pad))
+            setPadding(dp(cardPad), dp(cardPad), dp(cardPad), dp(cardPad))
         }
 
-        val iconView = android.widget.ImageView(this).apply {
-            setImageDrawable(icon)
-            layoutParams = android.widget.LinearLayout.LayoutParams(dp(iconSize), dp(iconSize))
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-        }
+        val tray = buildTray(icon, iconSize, pad)
         val nameView = android.widget.TextView(this).apply {
             text = label
             textSize = nameSize
@@ -436,10 +515,54 @@ class MainActivity : AppCompatActivity() {
                 android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = dp(12) }
         }
-        box.addView(iconView)
+        box.addView(tray)
         box.addView(nameView)
         card.addView(box)
+        FocusFx.attach(card, binding.appsRow)
         return card
+    }
+
+    /**
+     * 图标托盘（v1.44）：圆角白底方框，把各家五花八门的图标（方的、渐变的、带留白的）
+     * 框成同一个样子。托盘边长 = 图标 + 两边留白，圆角 30%；图标裁在托盘的圆角里。
+     */
+    private fun buildTray(
+        icon: android.graphics.drawable.Drawable?,
+        iconSize: Int,
+        pad: Int
+    ): android.view.View {
+        val size = iconSize + pad * 2
+        val tray = android.widget.FrameLayout(this).apply {
+            layoutParams = android.widget.LinearLayout.LayoutParams(dp(size), dp(size))
+            elevation = dp(3).toFloat()
+            clipToOutline = true
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(size) * 0.3f
+                setColor(KioskTheme.color(context, R.attr.kioskTrayFill, R.color.cream_tray))
+                setStroke(dp(2), KioskTheme.color(context, R.attr.kioskTrayLine, R.color.cream_tray_line))
+            }
+        }
+        tray.addView(
+            android.widget.ImageView(this).apply {
+                setImageDrawable(icon)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            },
+            android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+            ).apply { setMargins(dp(pad), dp(pad), dp(pad), dp(pad)) }
+        )
+        return tray
+    }
+
+    /** 焦点变化 → 小猫：落到应用卡片上好奇地看一眼；不管落到哪，眼神都跟过去 */
+    private fun onFocusMoved(next: android.view.View?) {
+        if (next == null || !::cat.isInitialized) return
+        if (appCards.contains(next)) {
+            lastCardTag = next.tag as? String
+            cat.curious()
+        }
+        cat.lookAt(next)
     }
 
     /** 按主题 attr 取 drawable（卡片背景），不写死某套皮肤 */
@@ -492,24 +615,71 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** 桌面上只显示额度，不显示倒计时秒数，免得孩子盯着数字看 */
+    /**
+     * 顶部状态条（v1.44）：额度 = 进度条 + 「还剩多少」，不显示倒计时秒数，免得孩子盯着数字看。
+     * 家长要看的"每次最多看几分钟"在家长菜单顶部的状态胶囊里。
+     */
     private fun refreshTimeInfo() {
-        binding.timeText.text = when {
-            !Config.limitEnabled -> "时长管控已关"
-            Config.dayBlocked -> "今天用完了，明天再来"
-            Timer.restRemainingSeconds() > 0 -> {
-                val left = Timer.restRemainingSeconds()
-                "休息中 · 还剩 ${left / 60} 分 ${left % 60} 秒"
+        val rest = Timer.restRemainingSeconds()
+        when {
+            !Config.limitEnabled -> {
+                binding.timeText.text = getString(R.string.limit_off_short)
+                showQuota(false, 0)
+            }
+            Config.dayBlocked -> {
+                binding.timeText.text = getString(R.string.day_over_short)
+                showQuota(false, 100)
+            }
+            rest > 0 -> {
+                binding.timeText.text = getString(R.string.resting_short, rest / 60, rest % 60)
+                showQuota(false, 0)
+            }
+            Config.dailyMinutes > 0 -> {
+                val used = Timer.dayUsedSeconds()
+                val remain = (Config.dailyMinutes - used / 60).coerceAtLeast(0)
+                binding.timeText.text = getString(R.string.quota_left, remain, Config.dailyMinutes)
+                showQuota(true, used * 100 / (Config.dailyMinutes * 60))
             }
             else -> {
-                val used = Timer.dayUsedSeconds() / 60
-                val day = Config.dailyMinutes
                 val single = Config.singleMinutes
-                val dayPart = if (day <= 0) "每天不限" else "今天已看 $used/$day 分钟"
-                val singlePart = if (single <= 0) "单次不限" else "每次最多 $single 分钟"
-                "$dayPart · $singlePart"
+                binding.timeText.text =
+                    if (single > 0) getString(R.string.quota_unlimited) + " · " + getString(R.string.quota_single, single)
+                    else getString(R.string.quota_unlimited)
+                showQuota(false, 0)
             }
         }
+    }
+
+    /** 进度条只在"每天有总额"时有意义；已看的部分填进去，越看越满 */
+    private fun showQuota(bar: Boolean, percent: Int) {
+        binding.quotaGroup.visibility = if (bar) android.view.View.VISIBLE else android.view.View.GONE
+        if (bar) binding.quotaBar.progress = percent.coerceIn(0, 100)
+    }
+
+    /** 点了卡片 / 该进应用了：占住防连按，300ms 后给「正在打开」的回应，让猫开心 */
+    private fun beginLaunch(pkg: String): Boolean {
+        if (launching) return false
+        launching = true
+        awayToApp = true
+        launchLabel = try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: Exception) {
+            ""
+        }
+        binding.launchPill.visibility = android.view.View.GONE
+        handler.removeCallbacks(launchPillShow)
+        handler.postDelayed(launchPillShow, 300)
+        // 万一对方没站住（固件吃掉了这次启动），提示不能一直挂着
+        handler.postDelayed(launchPillHide, 4000)
+        if (cat.isReady) cat.happy()
+        return true
+    }
+
+    /** 没打开成：立刻收掉提示、放开连按 */
+    private fun abortLaunch() {
+        launching = false
+        awayToApp = false
+        launchPillHide.run()
     }
 
     private fun launchTarget() {
@@ -523,7 +693,9 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
+        if (!beginLaunch(Config.primaryTarget)) return
         if (!Kiosk.launchTarget(this)) {
+            abortLaunch()
             Toast.makeText(this, R.string.not_installed, Toast.LENGTH_LONG).show()
         } else {
             // 这一轮开机已经自动进过（或孩子自己点进过），之后回桌面就不再自动跳
@@ -561,7 +733,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        if (!beginLaunch(pkg)) return
         if (!Kiosk.launchTarget(this, pkg)) {
+            abortLaunch()
             Toast.makeText(this, R.string.not_installed, Toast.LENGTH_LONG).show()
         }
     }
@@ -572,10 +746,15 @@ class MainActivity : AppCompatActivity() {
         pinDialogShowing = true
         suppressAuto = true
         handler.removeCallbacks(autoLaunchRunnable)
+        // 家长在输密码 / 算题：小猫捂眼不看
+        if (::cat.isInitialized) cat.setPrivacy(true)
         PinDialog.show(
             activity = this,
             title = "家长验证",
-            onDismiss = { pinDialogShowing = false }
+            onDismiss = {
+                pinDialogShowing = false
+                if (::cat.isInitialized) cat.setPrivacy(false)
+            }
         ) {
             pinDialogShowing = false
             showParentMenu()
@@ -594,20 +773,27 @@ class MainActivity : AppCompatActivity() {
             else -> "未锁定"
         }
 
-        val items = mutableListOf<String>()
+        // v1.44：自绘的三列磁贴面板（MenuPanel），按使用频率排 —— 最常动的三项在前
+        // （以前「打开应用」打头，「选择应用」排第九）
+        val items = ArrayList<MenuPanel.Item>()
+        fun add(label: String, icon: Int) {
+            items.add(MenuPanel.Item(label, icon) { handleMenu(label) })
+        }
+        add("观看时长", R.drawable.ic_clock)
+        add("选择应用", R.drawable.ic_apps)
+        add("修改密码", R.drawable.ic_lock)
         // 只选了一个应用时，这里给家长一个"直接进去"的快捷方式；
         // 选了多个就没有"那一个"，桌面上的卡片随便点，不必在这儿猜
-        if (Config.targets.size == 1) items.add("打开应用")
-        items.add("观看时长")
+        if (Config.targets.size == 1) add("打开应用", R.drawable.ic_play)
         // 三个状态：没锁 → 开启；锁着 → 本次放行 / 彻底退出
         // （「结束放行」不用单独做按钮：重新打开儿童桌面就会自动结束）
         if (!Config.kioskMode) {
-            items.add("开启儿童桌面")
+            add("开启儿童桌面", R.drawable.ic_shield)
         } else {
             // 不显示系统桌面的真实名字：家长不需要知道它叫聚好看还是小米电视桌面，
             // 固定文案在所有电视上一致，也更短（曾用运行时探测名，v1.24 改掉）
-            items.add("临时回原桌面")
-            items.add("退出儿童桌面")
+            add("临时回原桌面", R.drawable.ic_pass)
+            add("退出儿童桌面", R.drawable.ic_exit)
         }
         // 无障碍权限掉了之后，菜单里必须留一条能自己走回去的路。
         //
@@ -615,58 +801,45 @@ class MainActivity : AppCompatActivity() {
         // 上，那一项在已锁定状态下根本不显示 —— 于是一旦权限被系统解绑，入口就从菜单里
         // 彻底消失，家长只能凭记忆去系统设置里翻三层（v1.37 装机踩到）。
         // 权限被解绑不是意外：每次覆盖安装 APK，Android 都会重新绑定无障碍服务。
-        if (Config.kioskMode && !watchServiceOn()) items.add("打开无障碍权限")
-        if (!Settings.canDrawOverlays(this)) {
-            items.add("悬浮窗权限（可选）")
-        }
-        items.add("开机自启检查")
-        items.add("系统设置")
-        items.add("按键诊断")
-        items.add("修改密码")
-        items.add("切换主题")
-        items.add("选择应用")
+        if (Config.kioskMode && !watchServiceOn()) add("打开无障碍权限", R.drawable.ic_access)
+        if (!Settings.canDrawOverlays(this)) add("悬浮窗权限（可选）", R.drawable.ic_layers)
+        add("系统设置", R.drawable.ic_settings)
+        add("开机自启检查", R.drawable.ic_boot)
+        add("按键诊断", R.drawable.ic_diag)
+        add("切换主题", R.drawable.ic_theme)
         if (Kiosk.isDeviceOwner(this)) {
-            items.add(
-                if (Config.lockTask) "彻底锁死：开"
-                else "彻底锁死：关"
-            )
-            items.add("撤销 Device Owner")
+            add(if (Config.lockTask) "彻底锁死：开" else "彻底锁死：关", R.drawable.ic_shield)
+            add("撤销 Device Owner", R.drawable.ic_shield_off)
         } else {
-            items.add("强锁设置方法")
+            add("强锁设置方法", R.drawable.ic_key)
         }
 
-        val mode2 = if (Config.limitEnabled) {
-            val d = if (Config.dailyMinutes <= 0) "每天不限" else "每天 ${Config.dailyMinutes} 分钟"
-            val s = if (Config.singleMinutes <= 0) "单次不限" else "每 ${Config.singleMinutes} 分钟一休"
-            "$d · $s"
-        } else {
-            "时长管控：关"
-        }
-
-        val overlayWarn =
-            if (!Settings.canDrawOverlays(this) && !Kiosk.isDeviceOwner(this))
-                "\n悬浮窗：未授权（可选，不影响锁定和开机）"
-            else ""
-
-        val targetDesc = when {
-            Config.targets.isEmpty() -> "还没选（点下面「选择应用」）"
-            !anyTargetInstalled() -> "勾选的应用都已卸载"
-            Config.targets.size > 3 -> "已选 ${Config.targets.size} 个应用"
-            else -> Config.targets.joinToString("、") { appLabelOrPkg(it) }
-        }
-
-        val summary = "$mode\n应用：$targetDesc\n$mode2\n主题：${KioskTheme.displayName()}\n今天已看 ${Timer.dayUsedSeconds() / 60} 分钟" +
-            overlayWarn
-
-        // 注意：setMessage 和 setItems 不能同时用 —— Material 布局里说明文字会占掉
-        // 列表的位置，结果只剩一段文字和「关闭」按钮。所以把摘要塞进自定义标题。
-        AlertDialog.Builder(this)
-            .setCustomTitle(menuHeader("家长菜单", summary))
-            .setItems(items.toTypedArray()) { _, which ->
-                handleMenu(items[which])
+        // 顶部的状态胶囊：时长 / 应用 / 主题 / 今天已看（锁定状态是面板标题）
+        val chips = ArrayList<String>()
+        chips.add(
+            if (Config.limitEnabled) {
+                val d = if (Config.dailyMinutes <= 0) "每天不限" else "每天 ${Config.dailyMinutes} 分钟"
+                val s = if (Config.singleMinutes <= 0) "单次不限" else "每 ${Config.singleMinutes} 分钟一休"
+                "$d · $s"
+            } else {
+                "时长管控：关"
             }
-            .setNegativeButton("关闭", null)
-            .show()
+        )
+        chips.add(
+            when {
+                Config.targets.isEmpty() -> "还没选应用"
+                !anyTargetInstalled() -> "应用已卸载"
+                Config.targets.size > 2 -> "已选 ${Config.targets.size} 个应用"
+                else -> Config.targets.joinToString("、") { appLabelOrPkg(it) }
+            }
+        )
+        chips.add(KioskTheme.displayName())
+        chips.add(getString(R.string.menu_used_today, Timer.dayUsedSeconds() / 60))
+        if (!Settings.canDrawOverlays(this) && !Kiosk.isDeviceOwner(this)) {
+            chips.add("悬浮窗：未授权（可选）")
+        }
+
+        MenuPanel.show(this, mode, chips, items)
     }
 
     /** 弹窗顶部的标题 + 状态摘要（setMessage 会和 setItems 打架，只能这么做） */
@@ -1015,7 +1188,7 @@ class MainActivity : AppCompatActivity() {
 
     /** 首页右下角按钮上的文字：告诉家长当前是哪套皮肤 */
     private fun refreshThemeBtn() {
-        binding.themeBtn.text = "主题 · ${KioskTheme.displayName()}"
+        binding.themeLabel.text = "主题 · ${KioskTheme.displayName()}"
     }
 
     /** 点首页的主题按钮：两套之间循环，落盘后 recreate 全局生效 */

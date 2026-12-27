@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  主按钮（强调色实心）：家长验证的「确定」。
+  内部只用 ?attr/，两套皮肤共用；按下换成深一档的强调色，焦点加一圈深色描边。
+  顺序不能动：按下态在焦点态前面。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kioskTitle" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kioskAccent" />
+            <stroke android:width="3dp" android:color="?attr/kioskTitle" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kioskAccent" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</selector>

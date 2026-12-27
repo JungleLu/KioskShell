@@ -1,51 +1,246 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  锁屏页（v1.44 版式）。两种形态共用这一页，代码按模式切换 restPanel / dayPanel：
+   - 休息：小猫（睡觉）+ 进度环套着大数字 + 两行说明
+   - 额度用完：夜空卡片（月亮、星星、睡着的小猫）+ 「明天再来」
+  小猫只有一个 CatView，代码里在两个位置之间搬。尺寸按 960×540dp 的电视设计。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kioskBgWindow">
+    android:background="?attr/kioskBgWindow"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
+    <FrameLayout
+        android:id="@+id/blobs"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <!-- ============ 休息 ============ -->
     <LinearLayout
+        android:id="@+id/restPanel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="?attr/kioskPanel"
-        android:gravity="center"
-        android:minWidth="560dp"
-        android:orientation="vertical"
-        android:paddingStart="72dp"
-        android:paddingTop="44dp"
-        android:paddingEnd="72dp"
-        android:paddingBottom="48dp">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="28dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="40dp"
+        android:paddingBottom="24dp">
 
-        <TextView
-            android:id="@+id/titleText"
+        <!-- 盒子比猫大一圈，暖光才透得出去；猫（180×221dp）靠底放 -->
+        <FrameLayout
+            android:id="@+id/catSlotRest"
+            android:layout_width="240dp"
+            android:layout_height="261dp"
+            android:background="?attr/kioskCatHalo"
+            android:clipChildren="false"
+            android:clipToPadding="false" />
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="休息一下"
-            android:textColor="?attr/kioskTitle"
-            android:textSize="42sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="28dp"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/bigText"
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/titleText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="休息一下"
+                    android:textColor="?attr/kioskTitle"
+                    android:textSize="36sp"
+                    android:textStyle="bold" />
+
+                <!-- 进度环随时间缩短，数字摆在正中 -->
+                <FrameLayout
+                    android:layout_width="230dp"
+                    android:layout_height="230dp"
+                    android:layout_marginTop="12dp">
+
+                    <com.kidstv.kiosk.RingProgressView
+                        android:id="@+id/ring"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <TextView
+                        android:id="@+id/ringNum"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="05:00"
+                        android:textColor="?attr/kioskAccent"
+                        android:textSize="62sp"
+                        android:textStyle="bold" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/subText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="4dp"
+                    android:text=""
+                    android:textColor="?attr/kioskText"
+                    android:textSize="20sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ============ 额度用完 ============ -->
+    <LinearLayout
+        android:id="@+id/dayPanel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="?attr/kioskPanel"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="48dp"
+        android:paddingBottom="24dp"
+        android:visibility="gone">
+
+        <!-- 夜空卡片：月亮和星星不随皮肤变；小黑猫在深蓝底上靠那汪暖光看清 -->
+        <FrameLayout
+            android:id="@+id/nightCard"
+            android:layout_width="240dp"
+            android:layout_height="205dp"
+            android:background="@drawable/bg_night"
+            android:clipToOutline="true">
+
+            <ImageView
+                android:id="@+id/star1"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="30dp"
+                android:layout_marginTop="30dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/star2"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="105dp"
+                android:layout_marginTop="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/star3"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="138dp"
+                android:layout_marginEnd="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/star4"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="24dp"
+                android:layout_marginBottom="70dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/star5"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="20dp"
+                android:layout_marginEnd="62dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/star6"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="70dp"
+                android:layout_marginBottom="24dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_star" />
+
+            <ImageView
+                android:id="@+id/moon"
+                android:layout_width="75dp"
+                android:layout_height="75dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="14dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_moon" />
+
+            <!-- 猫（160×196dp）由代码加进来，靠左下放 -->
+            <FrameLayout
+                android:id="@+id/catSlotNight"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_cat_halo_night"
+                android:clipChildren="false" />
+        </FrameLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="05:00"
-            android:textColor="?attr/kioskAccent"
-            android:textSize="92sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="40dp"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/subText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:gravity="center"
-            android:lineSpacingExtra="6dp"
-            android:text=""
-            android:textColor="?attr/kioskText"
-            android:textSize="22sp" />
+            <TextView
+                android:id="@+id/dayTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="今天的时间用完了"
+                android:textColor="?attr/kioskTitle"
+                android:textSize="32sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/dayBig"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="明天再来"
+                android:textColor="?attr/kioskAccent"
+                android:textSize="62sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/daySub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text=""
+                android:textColor="?attr/kioskText"
+                android:textSize="20sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
@@ -54,31 +249,34 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="30dp"
-        android:text="长按菜单键或点左下角「家长」，输入家长密码"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:text=""
         android:textColor="?attr/kioskTextDim"
-        android:textSize="14sp" />
+        android:textSize="16sp" />
 
     <!--
       家长入口：和首页同一个按钮。
-      锁屏页如果没有这个，小米这类收不到菜单键的电视就彻底没救了 —— 孩子看到休息页，
+      锁屏页如果没有这个，收不到菜单键的电视就彻底没救了 —— 孩子看到休息页，
       家长连提前结束都做不到。
     -->
-    <TextView
+    <LinearLayout
         android:id="@+id/parentBtn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        style="@style/KioskPill"
         android:layout_gravity="bottom|start"
         android:layout_marginStart="20dp"
-        android:layout_marginBottom="20dp"
-        android:background="?attr/kioskPill"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="38dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:text="家长"
-        android:textColor="?attr/kioskTextDim"
-        android:textSize="13sp" />
+        android:layout_marginBottom="20dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_parent"
+            app:tint="?attr/kioskAccent" />
+
+        <TextView
+            style="@style/KioskPillText"
+            android:text="家长" />
+    </LinearLayout>
 
 </FrameLayout>

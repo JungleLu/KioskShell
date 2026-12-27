@@ -446,6 +446,16 @@ object Config {
             App.prefs.edit().putString("theme", value).apply()
         }
 
+    /**
+     * 界面动效（v1.44）：焦点放大抬起、答错抖动、数值弹跳、背景光斑呼吸、小猫的闲时小动作之外的过渡。
+     * 默认开；老电视嫌卡顿的话在 观看时长 → 「界面动效」里关掉。只影响过渡，不影响任何判断。
+     */
+    var motionEnabled: Boolean
+        get() = App.prefs.getBoolean("motion_on", true)
+        set(value) {
+            App.prefs.edit().putBoolean("motion_on", value).apply()
+        }
+
     // ---------------- 跨重启的状态 ----------------
 
     /**

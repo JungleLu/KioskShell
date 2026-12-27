@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 家长菜单顶部的状态小胶囊。内部只用 ?attr/，两套皮肤共用 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/kioskKeyFill" />
+    <stroke android:width="2dp" android:color="?attr/kioskLine" />
+    <corners android:radius="20dp" />
+</shape>

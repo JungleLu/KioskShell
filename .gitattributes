@@ -11,3 +11,7 @@
 *.jpg -text
 *.png -text
 *.mp3 -text
+
+# 小猫引擎是打包产物（KuroCat 原样打包，见 assets/cat/）：进版本库，但不看 diff、不计入语言统计
+app/src/main/assets/cat/*.js text eol=lf -diff linguist-generated
+app/src/main/assets/cat/*.html text eol=lf

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  家长验证的答案格。空格 = 键帽色 + 细描边；
+  输入落格后代码里 setActivated(true)：换成焦点底色 + 强调色描边，数字一眼看得到落在哪。
+  内部只用 ?attr/，两套皮肤共用。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kioskCardFocus" />
+            <stroke android:width="3dp" android:color="?attr/kioskAccent" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kioskKeyFill" />
+            <stroke android:width="2dp" android:color="?attr/kioskLine" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</selector>

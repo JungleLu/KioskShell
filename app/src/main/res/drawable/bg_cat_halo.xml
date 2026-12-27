@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  小猫身后的一汪暖光。深空皮肤（kioskCatHalo）和夜空卡片用它：
+  小黑猫在深蓝底上只靠轮廓看不清，垫一圈从暖色到透明的光就清楚了。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerX="0.5"
+        android:centerY="0.6"
+        android:endColor="#00FFEECD"
+        android:gradientRadius="50%p"
+        android:startColor="@color/night_halo"
+        android:type="radial" />
+</shape>

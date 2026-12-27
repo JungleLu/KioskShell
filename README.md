@@ -9,7 +9,7 @@
 
 把安卓电视变成「只能看一个 App」的儿童模式：桌面上只有一个大图标，退出要家长密码，到点自动弹「休息一下」。**不刷机、不 root、不联云。**
 
-**[⬇ 下载最新版 APK](https://github.com/JungleLu/KioskShell/releases/latest)** · 约 3.5 MB · Android 5.0+ · 覆盖安装保留配置
+**[⬇ 下载最新版 APK](https://github.com/JungleLu/KioskShell/releases/latest)** · 约 3.8 MB · Android 5.0+ · 覆盖安装保留配置
 
 ![儿童桌面首页](docs/images/home.jpg)
 
@@ -19,6 +19,7 @@
 - 「每次看 10 分钟、休息 10 分钟、每天 90 分钟」这类规则，到点自动执行，不用靠嘴喊
 - 休息结束回到节目，视频接着放，不会黑屏只剩声音（v1.43 起只暂停不关播放器；播放器自己得扛得住暂停/恢复——Ghosten Player 要用 Media 3 内核，MPV 内核仍会卡住，见[已知问题 28](docs/guide.md#已知问题)）
 - 家长要看片子：点左下角「家长」输密码（或长按菜单键），临时回原桌面，重启自动锁回来
+- 桌面右下角有一只小猫（v1.44 起）：眼神跟着遥控器焦点走，打开应用会开心，到点锁屏时睡觉，家长输密码时捂眼；孩子把焦点移到它身上按确定可以摸摸它
 
 ## 30 秒上手
 
@@ -81,7 +82,7 @@
 | 任何 Android 5.0+ 的电视和盒子 | VIDAA / HomeOS（海信自家 Linux 系统）—— 它跑不了 APK |
 | 只锁一个 App，或多选几个 | 挡住会进系统设置改回来的大孩子（Android 限制） |
 | 到点自动休息、每日额度 | 让 HOME 键彻底失效（需要 Device Owner，多数国产固件不支持） |
-| 两套配色、离线语音播报 | 云端同步、远程看孩子在看什么（刻意不做） |
+| 两套配色、离线语音播报、桌面上的小猫（[KuroCat](https://github.com/qianyiai/KuroCat)） | 云端同步、远程看孩子在看什么（刻意不做） |
 
 ## 常用命令
 
@@ -137,3 +138,5 @@ gradle assembleDebug
 ## License
 
 MIT
+
+桌面上的小猫来自 [KuroCat](https://github.com/qianyiai/KuroCat)（Copyright © 2026 KuroCat Contributors，MIT License）：它的 2D 引擎原样打包在 `app/src/main/assets/cat/`，许可证全文见同目录的 `LICENSE-KuroCat.txt`。

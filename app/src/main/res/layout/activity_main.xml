@@ -1,8 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  首页（v1.44 版式）：
+  顶部「今天还剩多少」+ 时钟，中间应用卡片行，右下角小猫，左下「家长」右下「主题」两个胶囊。
+  尺寸按 1920×1080 / density 320（= 960×540dp）的电视设计。
+  根节点和几层容器都关掉裁切：卡片放大、阴影、光斑都要能画出自己的边界。
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kioskBgWindow">
+    android:background="?attr/kioskBgWindow"
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- 背景光斑：三个大而柔的圆，由代码 FocusFx.blobs() 放进来；颜色走主题，呼吸走动效开关 -->
+    <FrameLayout
+        android:id="@+id/blobs"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <!-- 顶部状态条：额度 = 进度条 + 数字（孩子不认字也看得出还剩多少），右边时钟自己走 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="40dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="40dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:id="@+id/quotaGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="今天"
+                android:textColor="?attr/kioskText"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/quotaBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="150dp"
+                android:layout_height="8dp"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="10dp"
+                android:max="100"
+                android:progressDrawable="@drawable/bg_quota_progress" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/timeText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="?attr/kioskText"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginEnd="7dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_clock"
+            app:tint="?attr/kioskTextDim" />
+
+        <TextClock
+            android:id="@+id/clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="?attr/kioskTitle"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!--
       目标应用卡片行：选几个就排几个。卡片在代码里按数量动态决定大小
@@ -12,74 +100,105 @@
         android:id="@+id/appsRow"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center"
-        android:orientation="horizontal" />
+        android:orientation="horizontal"
+        android:paddingBottom="50dp" />
 
+    <!--
+      小猫的位置：盒子比猫大一圈，背景那汪暖光（kioskCatHalo）才能透出猫的轮廓外面。
+      猫本身（CatView，160×196dp）由代码加进来， WebView 里的引擎起不来时整块不显示。
+    -->
+    <FrameLayout
+        android:id="@+id/catSlot"
+        android:layout_width="220dp"
+        android:layout_height="256dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="78dp"
+        android:background="?attr/kioskCatHalo"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
+    <!-- 打开应用那 1~3 秒的回应：「正在打开 xx…」。快的应用看不到它（300ms 后才出现），不闪 -->
     <TextView
-        android:id="@+id/timeText"
+        android:id="@+id/launchPill"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="34dp"
-        android:paddingStart="40dp"
-        android:paddingEnd="40dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="380dp"
+        android:layout_marginBottom="75dp"
+        android:background="?attr/kioskPill"
+        android:elevation="6dp"
+        android:paddingStart="17dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="17dp"
+        android:paddingBottom="11dp"
         android:text=""
-        android:textColor="?attr/kioskTitle"
-        android:textSize="19sp" />
+        android:textColor="?attr/kioskText"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <!--
+      家长入口：和右下角「主题」对称。
+      之所以做成看得见的按钮，是因为「长按菜单键」在部分固件根本不生效 ——
+      遥控器发的码可能被系统截走，用户连密码框都调不出来。这个按钮只依赖 OK 键，谁都按得到。
+      后面还有密码，孩子点了也没用。
+    -->
+    <LinearLayout
+        android:id="@+id/parentBtn"
+        style="@style/KioskPill"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="20dp"
+        android:layout_marginBottom="20dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_parent"
+            app:tint="?attr/kioskAccent" />
+
+        <TextView
+            android:id="@+id/parentLabel"
+            style="@style/KioskPillText"
+            android:text="家长" />
+    </LinearLayout>
+
+    <!-- 主题切换：放在首页，家长一眼能看到。纯装饰，点一下循环换肤 -->
+    <LinearLayout
+        android:id="@+id/themeBtn"
+        style="@style/KioskPill"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="20dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_theme"
+            app:tint="?attr/kioskAccent" />
+
+        <TextView
+            android:id="@+id/themeLabel"
+            style="@style/KioskPillText"
+            android:text="主题" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/hintText"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="26dp"
+        android:layout_marginBottom="28dp"
+        android:ellipsize="end"
+        android:maxLines="1"
         android:paddingStart="40dp"
         android:paddingEnd="40dp"
         android:text=""
         android:textColor="?attr/kioskTextDim"
-        android:textSize="14sp" />
-
-    <!--
-      家长入口：和右下角「主题」对称。
-      之所以做成看得见的按钮，是因为「长按菜单键」在部分固件（小米实测）根本不生效 ——
-      遥控器发的码可能被系统截走，用户连密码框都调不出来。这个按钮只依赖 OK 键，谁都按得到。
-      后面还有密码，孩子点了也没用。
-    -->
-    <TextView
-        android:id="@+id/parentBtn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|start"
-        android:layout_marginStart="20dp"
-        android:layout_marginBottom="20dp"
-        android:background="?attr/kioskPill"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="38dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:text="家长"
-        android:textColor="?attr/kioskTextDim"
-        android:textSize="13sp" />
-
-    <!-- 主题切换：放在首页，家长一眼能看到。纯装饰，点一下循环换肤 -->
-    <TextView
-        android:id="@+id/themeBtn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="20dp"
-        android:background="?attr/kioskPill"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center"
-        android:minHeight="38dp"
-        android:paddingStart="18dp"
-        android:paddingEnd="18dp"
-        android:text="主题"
-        android:textColor="?attr/kioskTextDim"
-        android:textSize="13sp" />
+        android:textSize="16sp" />
 
 </FrameLayout>

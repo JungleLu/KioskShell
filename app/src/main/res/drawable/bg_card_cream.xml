@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 顺序不能动：按下态要在焦点态前面，默认项放最后（v1.44 修：原来焦点态在前，遥控器按 OK 看不到按下效果） -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true">
+    <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="#FFFFFF" />
+            <solid android:color="#FFD6E7" />
             <corners android:radius="28dp" />
-            <stroke android:width="6dp" android:color="#FF6FAE" />
+            <stroke android:width="4dp" android:color="#E0457F" />
         </shape>
     </item>
-    <item android:state_pressed="true">
+    <item android:state_focused="true">
         <shape android:shape="rectangle">
             <solid android:color="#FFF0F6" />
             <corners android:radius="28dp" />
-            <stroke android:width="3dp" android:color="#E0457F" />
+            <stroke android:width="6dp" android:color="#FF6FAE" />
         </shape>
     </item>
     <item>

@@ -56,4 +56,14 @@ object KioskTheme {
             ta.recycle()
         }
     }
+
+    /** 按当前主题取一个 attr drawable（胶囊 / 卡片背景），同理别在代码里写死某套皮肤 */
+    fun drawable(context: Context, attr: Int): android.graphics.drawable.Drawable? {
+        val ta = context.theme.obtainStyledAttributes(intArrayOf(attr))
+        return try {
+            ta.getDrawable(0)
+        } finally {
+            ta.recycle()
+        }
+    }
 }

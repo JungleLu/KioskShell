@@ -12,6 +12,10 @@
     <attr name="kioskKey" format="reference" />
     <attr name="kioskPill" format="reference" />
     <attr name="kioskPanel" format="reference" />
+    <!-- v1.44：主按钮（强调色实心）、菜单状态小胶囊、家长验证的答案格 -->
+    <attr name="kioskPrimary" format="reference" />
+    <attr name="kioskChip" format="reference" />
+    <attr name="kioskSlot" format="reference" />
 
     <!-- 文字类（颜色） -->
     <attr name="kioskText" format="reference|color" />
@@ -19,5 +23,27 @@
     <attr name="kioskAccent" format="reference|color" />
     <attr name="kioskTitle" format="reference|color" />
     <attr name="kioskError" format="reference|color" />
+
+    <!-- v1.44 新增：全都在 values/themes.xml 的四个主题块里赋值 -->
+    <!-- 强调色实心按钮上的字 -->
+    <attr name="kioskOnAccent" format="reference|color" />
+    <!-- 提醒色：进度环最后一段、到头抖动之外的"该注意了" -->
+    <attr name="kioskWarn" format="reference|color" />
+    <!-- 进度条 / 进度环的底轨 -->
+    <attr name="kioskTrack" format="reference|color" />
+    <!-- 键盘键帽、答案格的底色 -->
+    <attr name="kioskKeyFill" format="reference|color" />
+    <!-- 描边、焦点落格的底色 -->
+    <attr name="kioskLine" format="reference|color" />
+    <attr name="kioskCardFocus" format="reference|color" />
+    <!-- 首页应用图标托盘 -->
+    <attr name="kioskTrayFill" format="reference|color" />
+    <attr name="kioskTrayLine" format="reference|color" />
+    <!-- 背景光斑 -->
+    <attr name="kioskBlob1" format="reference|color" />
+    <attr name="kioskBlob2" format="reference|color" />
+    <attr name="kioskBlob3" format="reference|color" />
+    <!-- 小猫身后那汪光：深色皮肤才需要（小黑猫在深蓝底上得靠它才看得清） -->
+    <attr name="kioskCatHalo" format="reference" />
 
 </resources>

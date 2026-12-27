@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胶囊按钮 / 键盘键的焦点 / 按下动效（v1.44，样式 KioskPill 和 GateKey 引用它）。
+  比卡片克制：只放大到 1.04、抬起 4dp。顺序不能动：按下态在焦点态前面。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <set>
+            <objectAnimator
+                android:duration="110"
+                android:interpolator="@android:interpolator/fast_out_linear_in"
+                android:propertyName="scaleX"
+                android:valueTo="0.96" />
+            <objectAnimator
+                android:duration="110"
+                android:interpolator="@android:interpolator/fast_out_linear_in"
+                android:propertyName="scaleY"
+                android:valueTo="0.96" />
+            <objectAnimator
+                android:duration="110"
+                android:propertyName="translationZ"
+                android:valueTo="0dp" />
+        </set>
+    </item>
+    <item android:state_focused="true">
+        <set>
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleX"
+                android:valueTo="1.04" />
+            <objectAnimator
+                android:duration="150"
+                android:interpolator="@android:interpolator/fast_out_slow_in"
+                android:propertyName="scaleY"
+                android:valueTo="1.04" />
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="translationZ"
+                android:valueTo="4dp" />
+        </set>
+    </item>
+    <item>
+        <set>
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="scaleX"
+                android:valueTo="1" />
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="scaleY"
+                android:valueTo="1" />
+            <objectAnimator
+                android:duration="150"
+                android:propertyName="translationZ"
+                android:valueTo="0dp" />
+        </set>
+    </item>
+</selector>

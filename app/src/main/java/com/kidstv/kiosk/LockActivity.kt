@@ -1,13 +1,18 @@
 package com.kidstv.kiosk
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -18,13 +23,15 @@ import com.kidstv.kiosk.databinding.ActivityLockBinding
  *  - MODE_REST：休息倒计时，到点自动解开
  *  - MODE_DAY：今天的额度用完了，只能等明天或家长手动加时
  *
- * 返回键无效。遥控器「菜单键 / 设置键」长按 2 秒 + 密码才能动。
+ * 返回键无效。点左下角「家长」+ 密码才能动（长按菜单键那条路在部分固件上走不通）。
  *
  * 这一页是「半透明」活动（themes.xml 的 Theme.Kiosk.Lock），内容其实画满不透明：
  * 系统因此不会 stop 下面的播放器，解锁后画面 Surface 还在，不会黑屏只剩声音（v1.43）。
  * 前提是播放器自己扛得住 onPause / onResume —— 实测也有扛不住的
  * （Ghosten 的 MPV 内核解锁后定格），那种只能换播放器设置，这里不认包名。
  * 声音由 [MediaGuard] 和 [audioProbe] 负责。
+ *
+ * 版式（v1.44）：休息 = 小猫睡觉 + 进度环套着大数字；额度用完 = 夜空卡片（月亮、星星、睡着的小猫）。
  */
 class LockActivity : AppCompatActivity() {
 
@@ -44,6 +51,9 @@ class LockActivity : AppCompatActivity() {
         const val MODE_DAY = "day"
         const val EXTRA_MODE = "mode"
 
+        /** 休息最后这么多秒：小猫醒来伸懒腰、数字轻轻脉动 */
+        private const val ALMOST_DONE_SEC = 10
+
         fun open(ctx: Context, mode: String) {
             val intent = Intent(ctx, LockActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -56,7 +66,18 @@ class LockActivity : AppCompatActivity() {
     }
 
     private lateinit var binding: ActivityLockBinding
+
+    /** 这一页自己的小猫（和首页那只长得一样，但各是各的 WebView） */
+    private lateinit var cat: CatView
+
     private var mode = MODE_REST
+
+    /** 这一轮休息的总秒数：进度环按"还剩 / 总共"画 */
+    private var restTotal = 0
+
+    /** 休息最后几秒的小动作只做一次 */
+    private var wokeUp = false
+    private var pulsing = false
 
     private val handler = Handler(Looper.getMainLooper())
     private var unlockKeyHeld = false
@@ -117,9 +138,14 @@ class LockActivity : AppCompatActivity() {
 
         // 左下角「家长」：和首页同一个入口。没有它，收不到菜单键的电视在这页就只能干等到点
         binding.parentBtn.setOnClickListener { if (!pinShowing) askPin() }
+        FocusFx.attach(binding.parentBtn, stateAnim = R.animator.pill_state)
+        FocusFx.blobs(binding.blobs)
 
+        cat = CatView(this)
+        FocusFx.attach(cat, stateAnim = R.animator.pill_state)
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_REST
-        refresh()
+        applyMode()
+
         // 先占住音频焦点，再说语音：理会焦点的播放器收到 LOSS_TRANSIENT 会暂停，
         // 解锁归还焦点时自动续播。放在 speak() 前面，免得播放器先收到语音那条
         // MAY_DUCK（只压低音量、不停），之后就不再收到更强的 LOSS_TRANSIENT 了
@@ -130,7 +156,12 @@ class LockActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
-        intent?.getStringExtra(EXTRA_MODE)?.let { mode = it }
+        // 看门狗每 8 秒把这一页重新拉起来一次，模式一般不变；变了（休息 → 额度用完）才重排版面
+        val newMode = intent?.getStringExtra(EXTRA_MODE)
+        if (newMode != null && newMode != mode) {
+            mode = newMode
+            applyMode()
+        }
         refresh()
         speak()
     }
@@ -149,6 +180,10 @@ class LockActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 长按菜单键中途被打断（门禁弹窗盖上来）后手势会卡住：复位
+        unlockKeyHeld = false
+        handler.removeCallbacks(unlockRunnable)
+        if (::cat.isInitialized) cat.setRunning(true)
         refresh()
         // 声音检查只排一次：每 8 秒 reassertLock 会再走一次 onResume
         if (!probeScheduled) {
@@ -157,10 +192,16 @@ class LockActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        if (::cat.isInitialized) cat.setRunning(false)
+        super.onPause()
+    }
+
     override fun onDestroy() {
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(unlockRunnable)
         handler.removeCallbacks(audioProbe)
+        if (::cat.isInitialized) cat.release()
         // 归还焦点在 Voice.release() 之前：底下因它暂停的播放器收到 GAIN 就会续播
         MediaGuard.release()
         Voice.release()
@@ -195,6 +236,34 @@ class LockActivity : AppCompatActivity() {
 
     // ---------------- 界面 ----------------
 
+    /** 按模式挑一块版面，并把小猫搬到对应的位置上（猫只有一个） */
+    private fun applyMode() {
+        val rest = mode == MODE_REST
+        binding.restPanel.visibility = if (rest) View.VISIBLE else View.GONE
+        binding.dayPanel.visibility = if (rest) View.GONE else View.VISIBLE
+        (cat.parent as? android.view.ViewGroup)?.removeView(cat)
+        if (rest) {
+            binding.catSlotRest.addView(
+                cat,
+                FrameLayout.LayoutParams(dp(180), dp(221), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            )
+        } else {
+            binding.catSlotNight.addView(
+                cat,
+                FrameLayout.LayoutParams(dp(160), dp(196), Gravity.BOTTOM or Gravity.START).apply {
+                    marginStart = dp(20)
+                    bottomMargin = dp(4)
+                }
+            )
+        }
+        restTotal = 0
+        wokeUp = false
+        setPulse(false)
+        // 两种形态下它都在睡
+        cat.sleep()
+        twinkle()
+    }
+
     private fun refresh() {
         if (mode == MODE_REST) {
             val left = Timer.restRemainingSeconds()
@@ -203,18 +272,68 @@ class LockActivity : AppCompatActivity() {
                 finish()
                 return
             }
+            if (restTotal <= 0) restTotal = if (Config.restMinutes > 0) Config.restMinutes * 60 else left
+            // 家长中途把休息改长了、或刚打开页面时剩余比记录的大：以大的为准
+            if (left > restTotal) restTotal = left
+
             binding.titleText.text = "休息一下"
-            binding.bigText.text = formatClock(left)
+            binding.ringNum.text = formatClock(left)
             binding.subText.text = "看看远处，让眼睛休息一下\n到点自动继续"
-            binding.hintText.text = "长按菜单键或点左下角「家长」，可提前结束"
+            binding.hintText.text = getString(R.string.lock_hint_rest)
+
+            val fraction = left.toFloat() / restTotal
+            binding.ring.setProgress(fraction)
+            val warn = left <= 60 || fraction <= 0.2f
+            binding.ring.setWarn(warn)
+            binding.ringNum.setTextColor(
+                KioskTheme.color(
+                    this,
+                    if (warn) R.attr.kioskWarn else R.attr.kioskAccent,
+                    R.color.cream_accent
+                )
+            )
+            // 最后 10 秒：小猫醒来伸个懒腰、数字轻轻脉动 —— "快到了"
+            if (left <= ALMOST_DONE_SEC) {
+                if (!wokeUp) {
+                    wokeUp = true
+                    cat.wake()
+                    cat.stretch()
+                }
+                setPulse(true)
+            }
         } else {
+            // 过了零点额度自己恢复了（Config.dayBlocked 按 block_date 判定，跨天即清）：该解锁了。
+            // 以前这里从不 finish，电视开着过零点就一直锁到家长来
+            if (!Config.dayBlocked) {
+                finish()
+                return
+            }
             val used = Timer.dayUsedSeconds() / 60
             val limit = Config.dailyMinutes
-            binding.titleText.text = "今天的时间用完了"
-            binding.bigText.text = "明天再来"
-            binding.subText.text = "今天已经看了 $used 分钟" +
+            binding.daySub.text = "今天已经看了 $used 分钟" +
                 if (limit > 0) " · 每天 $limit 分钟" else ""
-            binding.hintText.text = "长按菜单键或点左下角「家长」，家长可加时"
+            binding.hintText.text = getString(R.string.lock_hint_day)
+        }
+    }
+
+    private fun setPulse(on: Boolean) {
+        if (pulsing == on) return
+        pulsing = on
+        FocusFx.pulse(binding.ringNum, on)
+    }
+
+    /** 夜空卡片里的星星一闪一闪，各错开一点（动效关着就是静止的） */
+    private fun twinkle() {
+        if (!Config.motionEnabled) return
+        val stars = listOf(binding.star1, binding.star2, binding.star3, binding.star4, binding.star5, binding.star6)
+        stars.forEachIndexed { i, star ->
+            ObjectAnimator.ofFloat(star, View.ALPHA, 1f, 0.3f).apply {
+                duration = 1100L + i * 150L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+                startDelay = i * 220L
+                start()
+            }
         }
     }
 
@@ -223,6 +342,8 @@ class LockActivity : AppCompatActivity() {
         val s = seconds % 60
         return String.format("%02d:%02d", m, s)
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     // ---------------- 按键 ----------------
 
@@ -259,10 +380,15 @@ class LockActivity : AppCompatActivity() {
 
     private fun askPin() {
         pinShowing = true
+        // 家长在输密码 / 算题：小猫捂眼不看
+        if (::cat.isInitialized) cat.setPrivacy(true)
         PinDialog.show(
             activity = this,
             title = "家长验证",
-            onDismiss = { pinShowing = false }
+            onDismiss = {
+                pinShowing = false
+                if (::cat.isInitialized) cat.setPrivacy(false)
+            }
         ) {
             pinShowing = false
             showParentOptions()
@@ -286,12 +412,13 @@ class LockActivity : AppCompatActivity() {
                         1 -> {
                             Config.limitEnabled = false
                             Timer.endRestEarly()
-                            Toast.makeText(this, "时长管控已关，长按菜单键可重开", Toast.LENGTH_LONG).show()
+                            // 以前这里教"长按菜单键可重开"：关掉之后菜单里并没有重开的开关（v1.44 补上了总开关）
+                            Toast.makeText(this, R.string.limit_off_toast, Toast.LENGTH_LONG).show()
                             finish()
                         }
                     }
                 }
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(R.string.menu_close, null)
                 .show()
         } else {
             val items = arrayOf(
@@ -311,10 +438,13 @@ class LockActivity : AppCompatActivity() {
                             Timer.grantMinutes(60)
                             finish()
                         }
-                        else -> finish()
+                        // 「今天到此为止」= 不加时，锁屏页当然要留着。
+                        // 以前这里是 finish()，孩子能看到 6~8 秒桌面又被锁回去（看门狗会再盖上来）
+                        else -> {
+                        }
                     }
                 }
-                .setNegativeButton("关闭", null)
+                .setNegativeButton(R.string.menu_close, null)
                 .show()
         }
     }

@@ -439,25 +439,32 @@ adb shell pm disable-user --user 0 <系统桌面包名>
 
 ## 观看时长（家长菜单 → 观看时长设置）
 
-进去是一个独立页面，**左右键调数值，上下键换行**，改完立刻生效，不用重启：
+进去是一个独立页面，**两列网格**（v1.44 起；以前一列 9 行，最上面一行会被顶出屏幕）：**上下键换行，左右键调数值**，左列走到头会接到右列，最下面是「返回」。改完立刻生效，不用重启。
 
-| 行 | 默认 | 可选 |
+| 左列 | 默认 | 可选 |
 |---|---|---|
+| 时长管控 | 开 | 开 / 关（左右键或 OK 切换）。关了只锁桌面，不管看了多久；关着时下面几行淡一点，值还能先调好 |
 | 每次最多观看 | 25 分钟 | 不限 / 10 / 15 / 20 / 25 / 30 / 40 / 45 / 60 |
 | 每次休息 | 5 分钟 | 不休息 / 1 / 3 / 5 / 10 / 15 / 20 / 30 |
 | 每天总时长 | 60 分钟 | 不限 / 30 / 45 / 60 / 90 / 120 / 150 / 180 |
+| 今天已看 XX 分钟 | — | 按 OK 清零（会先问一句） |
+
+| 右列 | 默认 | 可选 |
+|---|---|---|
 | 家长验证方式 | 纯数字密码 | 纯数字 / 两位数加减 / 两位数乘除 |
 | 开机自动进应用 | 关 | 开 / 关（打开后开机那一次停留 4 秒自动进，之后回桌面不再跳；**只在只选了一个应用时生效**） |
 | 休息语音 | 开 | 开 / 关 |
+| 界面动效 | 开 | 开 / 关。管的是焦点放大、答错抖动、光斑呼吸、星星闪烁这些过渡，老电视嫌卡顿就关；**不影响小猫的动作**，也不影响任何判断 |
 | 试听这句话 | — | 按 OK 播放 |
-| 今天已看 XX 分钟 | — | 按 OK 清零 |
-| 恢复默认设置 | — | 按 OK |
+| 恢复默认设置 | — | 按 OK（会先问一句） |
+
+调到头了那一行会抖一下，改了值数字会弹一下。
 
 **到点长什么样**
 
-- 单次到点 → 全屏「休息一下」+ `05:00` 倒计时，同时**播一句语音**，到点自动解开，孩子回到原来那集继续看
-- 每日用完 → 全屏「今天的时间用完了 / 明天再来」，另播一句，第二天零点自动解
-- 两种锁屏页：返回键无效，长按菜单键 2 秒（或点左下角「家长」）+ 验证才能动（休息页可以「提前结束」或「关闭时长管控」，日额度页可以「再给 30/60 分钟」）
+- 单次到点 → 全屏「休息一下」：一只睡着的小猫 + 进度环套着 `05:00`，同时**播一句语音**，到点自动解开，孩子回到原来那集继续看。最后一段进度环变成提醒橙；最后 10 秒小猫醒来伸个懒腰、数字轻轻脉动
+- 每日用完 → 全屏「今天的时间用完了 / 明天再来」，小猫睡在一块夜空卡片里，另播一句，第二天零点自动解（电视开着过零点也会自己解开，v1.44 修）
+- 两种锁屏页：返回键无效，点左下角「家长」（或长按菜单键 2 秒）+ 验证才能动（休息页可以「提前结束」或「关闭时长管控」，日额度页可以「再给 30/60 分钟」；「今天到此为止」只是关掉这个对话框，锁屏页还在）
 - 锁屏页盖上去时播放器只暂停、不被关掉，解锁后回到原来那一集**画面接着放**（v1.43 起；实测 Ghosten Player 要把播放器内核设成 Media 3 才成立，MPV 内核仍会卡住，见[已知问题](#已知问题) 28）
 - 孩子按 HOME 躲回桌面，桌面会立刻把锁屏页重新推上去，桌面上的大图标也点不进去
 
@@ -474,9 +481,29 @@ adb shell pm disable-user --user 0 <系统桌面包名>
 | 两位数乘除 | 如 `24 × 7`、`96 ÷ 8`（保证整除） | 背熟乘法口诀的孩子可能算得出，但已经很少见 |
 
 - 每次弹窗**现出一道新题**，家长现场算，孩子记住上次答案没用。
-- **答错换一道新题**，连错 3 次锁 60 秒，期间键盘真的按不动。
+- **答错换一道新题**，连错 3 次锁 60 秒，期间键盘真的按不动。答错时格子会抖一下，并写明「还能试 N 次」（以前第 3 次突然就锁）。
+- 输入落在**答案格**里（v1.44）：密码是一个圆点格（看不出密码是几位）；算术题是答案几位就几个格，数字落格弹一下。空输入按「确定」会提示「还没输入」。
 - 键盘是**自绘的**，不是系统输入框 —— 电视上 EditText 一获得焦点，Leanback 输入法会整屏盖住弹窗，部分海信固件干脆没有输入法，按 OK 没反应。
 - 冷却用 `elapsedRealtime` 计时，**调系统时间绕不过去**；失败次数和当前题目都落盘，杀进程重进一样认账。
+
+## 桌面上的小猫（v1.44）
+
+首页右下角有一只小猫（默认小黑猫），**就是 [KuroCat](https://github.com/qianyiai/KuroCat) 的那只**：它的 2D 引擎（MIT 许可）原样打包在 APK 里，跑在一块透明的 WebView 上，所以形象、眨眼、耳朵尾巴和每种表情都和它一模一样，不是临摹。
+
+| 你做什么 | 它做什么 |
+|---|---|
+| 方向键移动焦点 | 眼睛、耳朵、头跟着焦点看 |
+| 焦点落到应用卡片上 | 好奇地睁大眼 |
+| 按确定打开应用 | 开心地眯眼 |
+| 从应用回到桌面 | 伸个懒腰 |
+| 焦点移到猫身上按确定 | 摸头 / 挠下巴；6 秒内摸 4 次会生气 |
+| 家长验证弹窗打开 | 两只爪子捂住眼睛，不看密码 |
+| 到点锁屏 | 睡觉冒 Zzz；休息最后 10 秒醒来伸懒腰 |
+| 20 秒没人按遥控器 | 按它自己的节奏：东张西望 → 打哈欠 → 打盹 → 睡着；一按键就醒 |
+
+- 不出声。它需要系统里有能用的 WebView：创建失败、12 秒内没画出第一帧、或脚本报错时，猫不显示，其余功能照常。日志 `adb logcat -s KioskCat`。
+- 帧率上限 30、渲染分辨率封在 1.5 倍，就是为了电视上不吃力。「界面动效」开关不管它（猫的小动作一直有）。
+- 深空皮肤下，小黑猫的轮廓靠身后一圈暖光看清。
 
 ## 到点语音
 
@@ -495,7 +522,8 @@ adb shell pm disable-user --user 0 <系统桌面包名>
 
 - 底色从深灰蓝换成粉渐变，卡片是白色大圆角，图标换成粉底皇冠。
 - 主题从 `Theme.AppCompat.NoActionBar`（暗色）换成 `Theme.AppCompat.Light.NoActionBar`，并关掉 `forceDarkAllowed` —— 否则系统深色模式一开，粉底会被反成灰底。
-- 弹窗单独一套 `Theme.Kiosk.Dialog`，白底 20dp 圆角；**不能**从主主题派生，否则会继承全屏和背景图，弹窗会变成整屏。
+- 弹窗单独一套 `Theme.Kiosk.Dialog`，白底圆角；**不能**从主主题派生，否则会继承全屏和背景图，弹窗会变成整屏。
+- v1.44 起新增一批语义 attr（主按钮字色、提醒橙、进度底轨、键帽、描边、焦点底色、图标托盘、三个背景光斑、小猫垫光），加新皮肤时一起赋值，见下方「加一套新皮肤」。主按钮（`bg_primary`）、状态胶囊（`bg_chip`）、答案格（`bg_slot`）、首页进度条（`bg_quota_progress`）内部只用 `?attr/`，不用每个皮肤复制一份。
 
 
 ## 强锁（可选，更彻底）
@@ -548,19 +576,21 @@ adb shell dpm set-device-owner com.kidstv.kiosk/.KioskAdmin
 
 | 项 | 作用 | 什么时候出现 |
 |---|---|---|
-| 打开应用 | 手动启动已选的目标 App | 总是 |
-| 观看时长 | 单次 / 休息 / 每日额度、总开关、清空今日已用 | 总是 |
+| 观看时长 | 单次 / 休息 / 每日额度、总开关、验证方式、语音、动效、清空今日已用 | 总是 |
+| **选择应用** | 从已安装列表勾选要锁的 App（可多选），选完立刻生效 | 总是 |
+| 修改密码 | 4–8 位数字 | 总是 |
+| 打开应用 | 手动启动已选的目标 App | 只选了一个应用时 |
 | **开启儿童桌面** | 开始锁定，并引导你去开无障碍权限 | 未锁定时 |
 | **打开无障碍权限** | 一步跳回系统设置重开无障碍（会顺手把看门狗暂停 10 分钟，否则一秒就被弹回来）。覆盖安装 APK 后无障碍必掉，就靠这一项修回来 | 已锁定且无障碍没开 |
 | **临时回原桌面** | 回原桌面自己看，**锁定状态不动、时长暂停累计**（不弹休息页），重启自动锁回来 | 已锁定时 |
 | **退出儿童桌面** | 彻底不锁了，开机也不再自启 | 已锁定时 |
 | 悬浮窗权限（可选） | v1.27 起不再必需，给了只让锁屏页盖得更快 | 没给权限时 |
-| 开机自启检查 | 五项逐条自检（锁定 / 无障碍 / 广播 / 默认桌面 / 悬浮窗） | 总是 |
 | 系统设置 | 跳系统设置，同时把看门狗暂停 10 分钟，免得一秒被弹回来 | 总是 |
-| 修改密码 | 4–8 位数字 | 总是 |
+| 开机自启检查 | 五项逐条自检（锁定 / 无障碍 / 广播 / 默认桌面 / 悬浮窗） | 总是 |
 | 切换主题 | 奶油儿童 / 深空影院 | 总是 |
-| **选择应用** | 从已安装列表勾选要锁的 App（可多选），选完立刻生效 | 总是 |
 | 强锁设置方法 / 彻底锁死 / 撤销 Device Owner | 仅 Device Owner 状态下才有 | 少数支持强锁的机型 |
+
+v1.44 起菜单是**三列磁贴面板**：标题是锁定状态，右边的几个小胶囊是时长、应用、主题、今天已看。项按使用频率排（以前「打开应用」打头，「选择应用」排第九）。
 
 「观看时长」「按键诊断」是独立页面。**从它们按返回会直接回到家长菜单**，不用重新点「家长」、不用再做一遍验证（v1.41 修：以前点进去菜单就没了，回来像被踢出菜单）。
 
@@ -603,16 +633,20 @@ app/src/main/java/com/kidstv/kiosk/
 ├── BootId.kt            判断"这是第几次开机"（读 /proc/sys/kernel/random/boot_id），用于让跨重启的状态自动作废
 ├── ProcId.kt            判断"这是第几代进程"，待机杀进程后据此作废「本次放行」（与 Config.heartbeat 互补）
 ├── Config.kt            目标包名、密码、锁定开关、时长参数、门禁状态、主题（SharedPreferences）
-├── KioskTheme.kt        主题切换：两套皮肤 + 按 attr 取色
+├── KioskTheme.kt        主题切换：两套皮肤 + 按 attr 取色 / 取 drawable
+├── FocusFx.kt           界面动效（v1.44）：焦点放大抬起、同屏变暗、抖动、弹跳、脉动、背景光斑；Config.motionEnabled 关掉时全停
+├── RingProgressView.kt  休息页的进度环（v1.44）
+├── CatView.kt           桌面上的小猫（v1.44）：透明 WebView 里跑 KuroCat 引擎，眼神跟焦点、页面状态映射、起不来就隐藏
+├── MenuPanel.kt         家长菜单（v1.44）：三列磁贴面板
 ├── Timer.kt             计时核心：单次 / 每日 / 休息的秒数账本
 ├── GuardService.kt      前台服务，每秒跳一次，累计观看时长（看门狗会接管它挂掉的情况）
 ├── LockActivity.kt      休息页 / 日额度用完页（到点在这里播语音；「半透明」活动，不 stop 下面的播放器）
 ├── MediaGuard.kt        锁屏期间占住音频焦点：让底下的播放器暂停、解锁自动续播
 ├── PinDialog.kt         门禁入口（签名不变，转发给 ParentGateDialog）
-├── ParentGateDialog.kt  自绘数字键盘 + 出题 + 冷却
+├── ParentGateDialog.kt  自绘数字键盘 + 答案格 + 出题 + 冷却
 ├── Challenge.kt         三档题目生成，题目落盘 10 分钟复用
 ├── Voice.kt             语音播放 + 音频焦点 duck + 锚点去重
-├── TimeSettingsActivity.kt  观看时长设置页
+├── TimeSettingsActivity.kt  观看时长设置页（两列网格）
 ├── Kiosk.kt             弱锁 + 强锁的全部逻辑
 ├── SettingsLauncher.kt  打开系统设置页的通用实现：逐级降级，不认品牌包名
 ├── KioskWatchService.kt 无障碍服务：看门狗拉回 + 到点盖休息页 + 开机主动拉起（系统绑定服务，不受后台启动限制）
@@ -621,15 +655,24 @@ app/src/main/java/com/kidstv/kiosk/
 └── MainActivity.kt      桌面 + 按键拦截 + 家长菜单
 
 app/src/main/res/
-├── values/attrs.xml        11 个皮肤 attr（kioskBg*/kioskText*/kioskAccent…）
-├── values/themes.xml       Theme.Kiosk / .Cream / .Space、锁屏版 Theme.Kiosk.Lock.* 及对应 Dialog 样式
-├── values/colors.xml       语义颜色 cream_* / space_*
+├── values/attrs.xml        皮肤 attr：6 个背景 drawable + 5 个文字色（v1.43 及以前），v1.44 加主按钮/胶囊/答案格 3 个 drawable 和 11 个语义色/引用
+├── values/themes.xml       Theme.Kiosk / .Cream / .Space、锁屏版 Theme.Kiosk.Lock.* 及对应 Dialog 样式；样式 KioskPill（胶囊按钮）、GateKey（门禁键）
+├── values/colors.xml       语义颜色 cream_* / space_* / night_*
 ├── values/strings.xml      全部可见文案
+├── animator/card_state.xml · pill_state.xml   焦点 / 按下的 StateListAnimator（≤150ms）
 ├── raw/voice_rest.mp3        休息语音（离线合成，卡通童声）
 ├── raw/voice_day_over.mp3    额度用完语音
+├── layout/activity_main.xml · activity_lock.xml   首页 / 锁屏页（根节点和几层容器 clipChildren=false，卡片放大、投影、光斑才画得出边界）
 ├── layout/dialog_parent_gate.xml  自绘键盘弹窗
-├── layout/activity_time_settings.xml + item_time_row.xml  设置页
-└── drawable/bg_*_cream.xml · bg_*_space.xml  每套皮肤一份（7 个：窗口/卡片/行/按键/胶囊/面板/弹窗），布局一律用 ?attr/ 取色
+├── layout/activity_time_settings.xml + item_time_row.xml  设置页（两列）
+├── drawable/bg_*_cream.xml · bg_*_space.xml  每套皮肤一份（7 个：窗口/卡片/行/按键/胶囊/面板/弹窗）
+├── drawable/bg_primary.xml · bg_chip.xml · bg_slot.xml · bg_quota_progress.xml   内部只用 ?attr/，两套皮肤共用
+└── drawable/ic_*.xml      线性小图标（自己画的简单几何，用的时候 app:tint 上主题色）
+
+app/src/main/assets/cat/     小猫引擎（v1.44）
+├── index.html              透明页面：加载引擎、去掉桌面前景（键盘 / 鼠标）、定取景框，向原生暴露 window.cat.*
+├── kurocat-engine.js       KuroCat 的 2D 引擎原样打包（github.com/qianyiai/KuroCat，MIT；只把两处 Vite 专有的资源写法换成空地址）
+└── LICENSE-KuroCat.txt     它的许可证，改这个目录时别弄丢
 
 tools/                       开发与部署辅助脚本（不参与打包）
 ├── kiosk.py                 跨平台 CLI（Windows/macOS/Linux）：discover/doctor/install/watchdog/overlay/recover-launcher/uninstall
@@ -654,20 +697,28 @@ tools/                       开发与部署辅助脚本（不参与打包）
 
 ## 加一套新皮肤（以「墨绿森林」为例）
 
-皮肤 = 一组颜色 + 7 个 drawable + 2 个主题样式，布局一行都不用改：
+皮肤 = 一组颜色 + 7 个 drawable + 4 个主题样式，布局一行都不用改：
 
-1. `res/values/colors.xml` 加一组 `forest_*`（命名跟着 `cream_*` / `space_*` 抄）
+1. `res/values/colors.xml` 加一组 `forest_*`（命名跟着 `cream_*` / `space_*` 抄；v1.44 新增的 `*_on_accent` / `*_warn` / `*_track` / `*_key` / `*_tray` / `*_tray_line` / `*_blob1..3` 也要有）
 2. `res/drawable/` 里把 7 个 `bg_*_cream.xml` 复制成 `bg_*_forest.xml`，把里面的 `cream_*` 颜色替换成 `forest_*`
-3. `res/values/themes.xml` 加两行样式：
+3. `res/values/themes.xml` 加四个样式：
    ```xml
    <style name="Theme.Kiosk.Forest" parent="Theme.Kiosk">
-       <!-- 把 11 个皮肤 attr 全部指向 forest_* -->
+       <!-- 把全部皮肤 attr 指向 forest_*：原来的 11 个 + kioskOnAccent / kioskWarn / kioskTrack / kioskKeyFill /
+            kioskLine / kioskCardFocus / kioskTrayFill / kioskTrayLine / kioskBlob1..3；kioskCatHalo 浅色底填
+            @android:color/transparent，深色底填 @drawable/bg_cat_halo -->
    </style>
    <style name="Theme.Kiosk.Dialog.Forest" parent="Theme.AppCompat.Dialog.Alert">
-       <!-- 同上，再加 windowBackground = @drawable/bg_dialog_forest -->
+       <!-- 同上，再加 windowBackground = @drawable/bg_dialog_forest（它不从 Theme.Kiosk 派生，attr 得重写一遍） -->
    </style>
+   <style name="Theme.Kiosk.Lock.Forest" parent="Theme.Kiosk.Forest">
+       <!-- 锁屏页是半透明活动（v1.43），这两项必须重复写 -->
+       <item name="android:windowIsTranslucent">true</item>
+       <item name="android:windowBackground">@android:color/transparent</item>
+   </style>
+   <!-- 再在 Theme.Kiosk.Dialog.Forest 旁边把 alertDialogTheme 指过去，或直接照着 .Cream 抄 -->
    ```
-4. `KioskTheme.kt` 的 `styleId()` 加一个分支，`displayName()` 加显示名
+4. `KioskTheme.kt` 的 `styleId()` 加一个分支，`applyLock()` 加一行，`displayName()` 加显示名
 5. `MainActivity.showThemePicker()` 的 `values` / `names` 两个数组各加一项
 
 完事。家长菜单里就能选到新皮肤，`recreate()` 后全局生效。

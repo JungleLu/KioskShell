@@ -37,6 +37,24 @@
         <item name="kioskAccent">@color/cream_accent</item>
         <item name="kioskTitle">@color/cream_deep</item>
         <item name="kioskError">@color/cream_error</item>
+        <!-- v1.44 新增的语义 attr（奶油儿童） -->
+        <item name="kioskOnAccent">@color/cream_on_accent</item>
+        <item name="kioskWarn">@color/cream_warn</item>
+        <item name="kioskTrack">@color/cream_track</item>
+        <item name="kioskKeyFill">@color/cream_key</item>
+        <item name="kioskLine">@color/cream_line</item>
+        <item name="kioskCardFocus">@color/cream_card_focus</item>
+        <item name="kioskTrayFill">@color/cream_tray</item>
+        <item name="kioskTrayLine">@color/cream_tray_line</item>
+        <item name="kioskBlob1">@color/cream_blob1</item>
+        <item name="kioskBlob2">@color/cream_blob2</item>
+        <item name="kioskBlob3">@color/cream_blob3</item>
+        <!-- 浅色底上小黑猫本来就清楚，不用垫光 -->
+        <item name="kioskCatHalo">@android:color/transparent</item>
+        <!-- 这三个 drawable 内部只用 ?attr/，所以两套皮肤共用同一份 -->
+        <item name="kioskPrimary">@drawable/bg_primary</item>
+        <item name="kioskChip">@drawable/bg_chip</item>
+        <item name="kioskSlot">@drawable/bg_slot</item>
     </style>
 
     <!-- 奶油儿童：基座就是它，什么都不用写 -->
@@ -63,6 +81,20 @@
         <item name="kioskAccent">@color/space_accent</item>
         <item name="kioskTitle">@color/space_deep</item>
         <item name="kioskError">@color/space_error</item>
+        <!-- v1.44 新增的语义 attr（深空影院） -->
+        <item name="kioskOnAccent">@color/space_on_accent</item>
+        <item name="kioskWarn">@color/space_warn</item>
+        <item name="kioskTrack">@color/space_track</item>
+        <item name="kioskKeyFill">@color/space_key</item>
+        <item name="kioskLine">@color/space_line</item>
+        <item name="kioskCardFocus">@color/space_card_focus</item>
+        <!-- 深色卡片上图标托盘用白底，任何图标放进来都压得住 -->
+        <item name="kioskTrayFill">@color/space_tray</item>
+        <item name="kioskTrayLine">@color/space_tray_line</item>
+        <item name="kioskBlob1">@color/space_blob1</item>
+        <item name="kioskBlob2">@color/space_blob2</item>
+        <item name="kioskBlob3">@color/space_blob3</item>
+        <item name="kioskCatHalo">@drawable/bg_cat_halo</item>
     </style>
 
     <!--
@@ -114,6 +146,21 @@
         <item name="kioskAccent">@color/cream_accent</item>
         <item name="kioskTitle">@color/cream_deep</item>
         <item name="kioskError">@color/cream_error</item>
+        <item name="kioskOnAccent">@color/cream_on_accent</item>
+        <item name="kioskWarn">@color/cream_warn</item>
+        <item name="kioskTrack">@color/cream_track</item>
+        <item name="kioskKeyFill">@color/cream_key</item>
+        <item name="kioskLine">@color/cream_line</item>
+        <item name="kioskCardFocus">@color/cream_card_focus</item>
+        <item name="kioskTrayFill">@color/cream_tray</item>
+        <item name="kioskTrayLine">@color/cream_tray_line</item>
+        <item name="kioskBlob1">@color/cream_blob1</item>
+        <item name="kioskBlob2">@color/cream_blob2</item>
+        <item name="kioskBlob3">@color/cream_blob3</item>
+        <item name="kioskCatHalo">@android:color/transparent</item>
+        <item name="kioskPrimary">@drawable/bg_primary</item>
+        <item name="kioskChip">@drawable/bg_chip</item>
+        <item name="kioskSlot">@drawable/bg_slot</item>
     </style>
 
     <style name="Theme.Kiosk.Dialog.Space" parent="Theme.AppCompat.Dialog.Alert">
@@ -136,6 +183,21 @@
         <item name="kioskAccent">@color/space_accent</item>
         <item name="kioskTitle">@color/space_deep</item>
         <item name="kioskError">@color/space_error</item>
+        <item name="kioskOnAccent">@color/space_on_accent</item>
+        <item name="kioskWarn">@color/space_warn</item>
+        <item name="kioskTrack">@color/space_track</item>
+        <item name="kioskKeyFill">@color/space_key</item>
+        <item name="kioskLine">@color/space_line</item>
+        <item name="kioskCardFocus">@color/space_card_focus</item>
+        <item name="kioskTrayFill">@color/space_tray</item>
+        <item name="kioskTrayLine">@color/space_tray_line</item>
+        <item name="kioskBlob1">@color/space_blob1</item>
+        <item name="kioskBlob2">@color/space_blob2</item>
+        <item name="kioskBlob3">@color/space_blob3</item>
+        <item name="kioskCatHalo">@drawable/bg_cat_halo</item>
+        <item name="kioskPrimary">@drawable/bg_primary</item>
+        <item name="kioskChip">@drawable/bg_chip</item>
+        <item name="kioskSlot">@drawable/bg_slot</item>
     </style>
 
     <style name="KioskDialogTitle" parent="TextAppearance.AppCompat.Title">
@@ -145,14 +207,44 @@
     <!-- 门禁数字键盘的键：高度固定，绝不能加 layout_rowWeight（会把整屏拉满） -->
     <style name="GateKey">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">58dp</item>
-        <item name="android:layout_margin">4dp</item>
+        <item name="android:layout_height">54dp</item>
+        <item name="android:layout_margin">5dp</item>
         <item name="android:background">?attr/kioskKey</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">?attr/kioskText</item>
         <item name="android:textSize">24sp</item>
+        <item name="android:stateListAnimator">@animator/pill_state</item>
+    </style>
+
+    <!--
+      v1.44：左下角「家长」、右下角「主题」这种胶囊按钮。图标 + 文字横排，
+      焦点放大 / 抬起由 res/animator/pill_state.xml 负责。
+    -->
+    <style name="KioskPill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">44dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:background">?attr/kioskPill</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clipChildren">false</item>
+        <item name="android:clipToPadding">false</item>
+        <item name="android:elevation">2dp</item>
+        <item name="android:stateListAnimator">@animator/pill_state</item>
+    </style>
+
+    <style name="KioskPillText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textColor">?attr/kioskText</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
 
 </resources>

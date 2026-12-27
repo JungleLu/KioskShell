@@ -1,6 +1,7 @@
 package com.kidstv.kiosk
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -38,19 +39,42 @@ object ParentGateDialog {
         val handler = Handler(Looper.getMainLooper())
         val dialog = AlertDialog.Builder(activity)
             .setView(b.root)
-            // 诊断入口必须放在密码框里，不能只放家长菜单 —— 有人连菜单都进不去，
-            // 那才最需要这一页。它只读、不碰任何设置，所以不需要密码。
-            .setNeutralButton("按键诊断", null)
             .create()
 
         b.gateTitle.text = title
         b.gatePrompt.text = question.prompt
 
-        fun renderInput() {
-            b.gateInput.text = if (mode == Challenge.Mode.PIN) {
-                "•".repeat(input.length)
-            } else {
-                input.toString()
+        // 答案格（v1.44）：纯数字密码 = 一个宽格子里画圆点（不泄露密码是几位）；
+        // 算术题 = 答案几位就几个格子，数字落进对应的格子。答错换题后位数可能变，格子要重排
+        val pinMode = mode == Challenge.Mode.PIN
+        val slots = ArrayList<android.widget.TextView>()
+        fun buildSlots() {
+            b.gateSlots.removeAllViews()
+            slots.clear()
+            val count = if (pinMode) 1 else question.answer.length.coerceIn(1, 4)
+            repeat(count) {
+                val s = makeSlot(activity, pinMode)
+                slots.add(s)
+                b.gateSlots.addView(s)
+            }
+        }
+        buildSlots()
+
+        fun renderInput(changedIndex: Int = -1) {
+            for (i in slots.indices) {
+                val s = slots[i]
+                if (pinMode) {
+                    s.text = "•".repeat(input.length)
+                    s.isActivated = input.isNotEmpty()
+                } else {
+                    val ch = if (i < input.length) input[i].toString() else ""
+                    if (s.text?.toString() != ch) {
+                        s.text = ch
+                        s.isActivated = ch.isNotEmpty()
+                        // 刚落进去的那个数字弹一下
+                        if (i == changedIndex) FocusFx.bump(s)
+                    }
+                }
             }
         }
 
@@ -92,25 +116,32 @@ object ParentGateDialog {
             handler.post(coolTicker!!)
         }
 
-        // 纯数字档要能输满 8 位（默认密码就是 6 位）；数学题答案最多 3 位，留到 4 位。
-        val maxLen = if (mode == Challenge.Mode.PIN) 8 else 4
+        // 纯数字档要能输满 8 位（默认密码就是 6 位）；数学题答案几位就只能输几位
+        val maxLen = if (pinMode) 8 else question.answer.length.coerceIn(1, 4)
 
         fun append(ch: Char) {
             if (cooling) return
             if (input.length >= maxLen) return
             input.append(ch)
-            renderInput()
+            b.gateError.text = ""
+            renderInput(input.length - 1)
         }
 
         fun backspace() {
             if (cooling || input.isEmpty()) return
             input.deleteCharAt(input.length - 1)
+            b.gateError.text = ""
             renderInput()
         }
 
         fun submit() {
             if (cooling) return
-            if (input.isEmpty()) return
+            if (input.isEmpty()) {
+                // 空输入按确定：给提示 + 抖一下，不能毫无反应
+                b.gateError.text = activity.getString(R.string.gate_empty)
+                FocusFx.shake(b.gateSlots)
+                return
+            }
             if (input.toString() == question.answer) {
                 Config.gateFails = 0
                 Config.gateCoolUntil = 0
@@ -121,7 +152,8 @@ object ParentGateDialog {
                 return
             }
 
-            // 答错：换一道新题，累计 3 次锁 60 秒
+            // 答错：抖一下、换一道新题，累计 3 次锁 60 秒（以前第 3 次突然就锁，家长不知道还剩几次）
+            FocusFx.shake(b.gateSlots)
             val fails = Config.gateFails + 1
             if (fails >= MAX_FAILS) {
                 Config.gateFails = 0
@@ -129,15 +161,18 @@ object ParentGateDialog {
                 question = Challenge.refresh(mode)
                 b.gatePrompt.text = question.prompt
                 input = StringBuilder()
+                buildSlots()
                 renderInput()
                 startCooldown(COOL_MS)
             } else {
                 Config.gateFails = fails
                 b.gateError.text =
-                    if (mode == Challenge.Mode.PIN) "密码不对" else "答案不对，再算一次"
+                    (if (mode == Challenge.Mode.PIN) "密码不对" else "答案不对，再算一次") +
+                        " · " + activity.getString(R.string.gate_left_tries, MAX_FAILS - fails)
                 question = Challenge.refresh(mode)
                 b.gatePrompt.text = question.prompt
                 input = StringBuilder()
+                buildSlots()
                 renderInput()
             }
         }
@@ -155,6 +190,14 @@ object ParentGateDialog {
         b.kDel.setOnClickListener { backspace() }
         b.kOk.setOnClickListener { submit() }
         b.gateCancel.setOnClickListener { dialog.dismiss() }
+        // 诊断入口必须放在密码框里，不能只放家长菜单 —— 有人连菜单都进不去，
+        // 那才最需要这一页。它只读、不碰任何设置，所以不需要密码，也不关这个框
+        b.gateDiag.setOnClickListener {
+            try {
+                activity.startActivity(Intent(activity, KeyDiagActivity::class.java))
+            } catch (e: Exception) {
+            }
+        }
 
         dialog.setOnDismissListener {
             handler.removeCallbacksAndMessages(null)
@@ -185,14 +228,6 @@ object ParentGateDialog {
             dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
             sizeToScreen(dialog, activity)
             b.root.post { b.k5.requestFocus() }
-            // 必须在这里重设点击：AlertDialog 的按钮默认"点一下就关窗"，
-            // 而家长往往要看着诊断页再回来继续输密码，框不能消失。
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.setOnClickListener {
-                try {
-                    activity.startActivity(Intent(activity, KeyDiagActivity::class.java))
-                } catch (e: Exception) {
-                }
-            }
             val remain = cooldownRemaining()
             if (remain > 0) startCooldown(remain)
         }
@@ -220,8 +255,13 @@ object ParentGateDialog {
         b.gatePrompt.textSize = 24f
         b.gateError.text = ""
 
+        // 一个宽格子，圆点跟着输入走
+        val slot = makeSlot(activity, wide = true)
+        b.gateSlots.addView(slot)
+
         fun render() {
-            b.gateInput.text = "•".repeat(input.length)
+            slot.text = "•".repeat(input.length)
+            slot.isActivated = input.isNotEmpty()
         }
 
         fun append(ch: Char) {
@@ -229,6 +269,7 @@ object ParentGateDialog {
             b.gateError.text = ""
             input.append(ch)
             render()
+            FocusFx.bump(slot)
         }
 
         fun backspace() {
@@ -250,13 +291,16 @@ object ParentGateDialog {
         b.kDel.setOnClickListener { backspace() }
         b.kOk.setOnClickListener {
             if (input.isEmpty()) {
-                b.gateError.text = "还没输入"
+                b.gateError.text = activity.getString(R.string.gate_empty)
+                FocusFx.shake(b.gateSlots)
                 return@setOnClickListener
             }
             dialog.dismiss()
             onOk(input.toString())
         }
         b.gateCancel.setOnClickListener { dialog.dismiss() }
+        // 这一页只是输入数字，诊断入口不给（看密码框里那个就够）
+        b.gateDiag.visibility = android.view.View.GONE
 
         dialog.setCanceledOnTouchOutside(false)
         dialog.setOnKeyListener { _, keyCode, event ->
@@ -282,6 +326,33 @@ object ParentGateDialog {
             b.root.post { b.k5.requestFocus() }
         }
         dialog.show()
+    }
+
+    /**
+     * 一个答案格（v1.44）：算术题是 46×54dp 的方格，纯数字密码是一个宽格。
+     * 输入落格后代码里 setActivated(true)，背景换成强调色描边（见 bg_slot.xml）。
+     */
+    private fun makeSlot(ctx: Context, wide: Boolean): android.widget.TextView {
+        fun dp(v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
+        return android.widget.TextView(ctx).apply {
+            background = KioskTheme.drawable(ctx, R.attr.kioskSlot)
+            gravity = android.view.Gravity.CENTER
+            textSize = if (wide) 22f else 28f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(KioskTheme.color(ctx, R.attr.kioskAccent, R.color.cream_accent))
+            if (wide) {
+                minWidth = dp(150)
+                setPadding(dp(20), 0, dp(20), 0)
+                letterSpacing = 0.2f
+            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                if (wide) android.view.ViewGroup.LayoutParams.WRAP_CONTENT else dp(46),
+                dp(54)
+            ).apply {
+                marginStart = dp(5)
+                marginEnd = dp(5)
+            }
+        }
     }
 
     /**
