@@ -241,7 +241,7 @@ object Config {
     /**
      * 开机后自动进入目标应用（省得孩子每次再点一下）。
      * **默认关** —— 桌面停住不动、等孩子自己点，比"到点就跳"更好预期。
-     * 想要自动进入的，在 观看时长设置 里打开。
+     * 想要自动进入的，在 通用设置 里打开。
      *
      * 注意：只在**开机窗口内**生效一次，见 [autoLaunchDue]。见下一条说明。
      */
@@ -448,12 +448,33 @@ object Config {
 
     /**
      * 界面动效（v1.44）：焦点放大抬起、答错抖动、数值弹跳、背景光斑呼吸、小猫的闲时小动作之外的过渡。
-     * 默认开；老电视嫌卡顿的话在 观看时长 → 「界面动效」里关掉。只影响过渡，不影响任何判断。
+     * 默认开；老电视嫌卡顿的话在 通用设置 → 「界面动效」里关掉。只影响过渡，不影响任何判断。
      */
     var motionEnabled: Boolean
         get() = App.prefs.getBoolean("motion_on", true)
         set(value) {
             App.prefs.edit().putBoolean("motion_on", value).apply()
+        }
+
+    /**
+     * 桌面小猫（v1.45）：首页右下角和锁屏页上的小猫显不显示。默认显示。
+     * 关掉后两页都不显示猫，也不创建它的 WebView（省内存和渲染）；重新打开不用重启应用。
+     */
+    var catEnabled: Boolean
+        get() = App.prefs.getBoolean("cat_on", true)
+        set(value) {
+            App.prefs.edit().putBoolean("cat_on", value).apply()
+        }
+
+    /**
+     * 猫咪互动（v1.45）：能不能把焦点移到猫身上、按 OK 摸它。默认开。
+     * 关掉后猫照常显示、照常做闲时动作、眼神跟焦点、睡觉、捂眼，只是焦点不会落到它身上，OK 也不会摸它。
+     * 「桌面小猫」关掉时这一项不起作用（猫都不在，自然摸不到）。
+     */
+    var catInteractionEnabled: Boolean
+        get() = App.prefs.getBoolean("cat_interact_on", true)
+        set(value) {
+            App.prefs.edit().putBoolean("cat_interact_on", value).apply()
         }
 
     // ---------------- 跨重启的状态 ----------------

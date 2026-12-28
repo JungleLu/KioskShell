@@ -56,7 +56,7 @@ class CatView @JvmOverloads constructor(
         private const val PET_WINDOW_MS = 6000L
     }
 
-    private val web: WebView?
+    private var web: WebView? = null
     private var ready = false
     private val pending = ArrayList<String>()
     private val petTimes = ArrayList<Long>()
@@ -68,6 +68,22 @@ class CatView @JvmOverloads constructor(
     private val hint: TextView
 
     val isReady: Boolean get() = ready
+
+    /** 「桌面小猫」开着（引擎失败时仍为 true，由 failed 另外记） */
+    private var shown = false
+
+    /** 引擎创建失败 / 超时 / 报错：这一页里不再重试（和以前一样，猫不显示） */
+    private var failed = false
+
+    /** Activity 已经销毁 */
+    private var released = false
+
+    /** 每次装载引擎 +1，旧的"超时没画出来"检查靠它作废 */
+    private var loadSeq = 0
+
+    /** 现在能不能摸：猫显示着、引擎没失败、「猫咪互动」开着 */
+    private val interactive: Boolean
+        get() = shown && !failed && Config.catInteractionEnabled
 
     init {
         clipChildren = false
@@ -93,6 +109,53 @@ class CatView @JvmOverloads constructor(
             }
         )
 
+        // 引擎按「桌面小猫」开关装载 / 卸载，见 [applySettings]
+        applySettings()
+
+        setOnFocusChangeListener { _, has ->
+            if (!interactive) return@setOnFocusChangeListener
+            hint.visibility = VISIBLE
+            hint.animate().alpha(if (has) 1f else 0f).setDuration(if (Config.motionEnabled) 150L else 0L).start()
+        }
+        setOnClickListener { if (interactive) pet() }
+    }
+
+    /**
+     * 按设置里的「桌面小猫」「猫咪互动」调整这一只猫。onCreate 和每次 onResume 都调，幂等。
+     * 关掉显示：销毁 WebView，整只隐藏、不可聚焦；再打开：重新装载引擎，不用重启应用。
+     */
+    fun applySettings() {
+        if (released) return
+        val want = Config.catEnabled
+        if (want && !shown && !failed) {
+            shown = true
+            visibility = VISIBLE
+            startEngine()
+        } else if (!want && shown) {
+            shown = false
+            failed = false
+            stopEngine()
+            visibility = GONE
+        } else if (!want) {
+            visibility = GONE
+        }
+        applyInteractive()
+    }
+
+    /** 焦点能不能落到猫身上、OK 能不能摸它；关掉时如果焦点正停在猫上，先把焦点交出去 */
+    private fun applyInteractive() {
+        val on = interactive
+        if (!on && hasFocus()) clearFocus()
+        isFocusable = on
+        isClickable = on
+        if (!on) {
+            hint.animate().cancel()
+            hint.alpha = 0f
+            hint.visibility = GONE
+        }
+    }
+
+    private fun startEngine() {
         val w: WebView? = try {
             WebView(context)
         } catch (e: Throwable) {
@@ -103,20 +166,33 @@ class CatView @JvmOverloads constructor(
         web = w
         if (w == null) {
             hide("no WebView")
-        } else {
-            setupWebView(w)
-            addView(w, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-            w.loadUrl(PAGE)
-            postDelayed({
-                if (!ready) hide("engine not ready in ${READY_TIMEOUT_MS}ms")
-            }, READY_TIMEOUT_MS)
+            return
         }
+        setupWebView(w)
+        addView(w, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        w.loadUrl(PAGE)
+        val seq = ++loadSeq
+        postDelayed({
+            if (seq == loadSeq && web === w && !ready) hide("engine not ready in ${READY_TIMEOUT_MS}ms")
+        }, READY_TIMEOUT_MS)
+    }
 
-        setOnFocusChangeListener { _, has ->
-            hint.visibility = VISIBLE
-            hint.animate().alpha(if (has) 1f else 0f).setDuration(if (Config.motionEnabled) 150L else 0L).start()
+    /** 卸掉引擎：WebView 先从视图树摘下来，再 destroy */
+    private fun stopEngine() {
+        loadSeq++
+        ready = false
+        pending.clear()
+        petTimes.clear()
+        val w = web ?: return
+        web = null
+        removeView(w)
+        try {
+            w.stopLoading()
+            w.destroy()
+        } catch (e: Throwable) {
+            Log.i(TAG, "destroy failed: $e")
         }
-        setOnClickListener { pet() }
+        Log.i(TAG, "cat engine released (desktop cat off)")
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -168,17 +244,21 @@ class CatView @JvmOverloads constructor(
     }
 
     private fun onReady() {
-        if (ready || web == null) return
+        if (ready || web == null || !shown) return
         ready = true
         Log.i(TAG, "engine ready")
         updateAnchor()
-        for (code in pending) web.evaluateJavascript(code, null)
+        for (code in pending) web?.evaluateJavascript(code, null)
         pending.clear()
     }
 
     private fun hide(reason: String) {
+        // 已经按「桌面小猫」关掉、或页面已销毁：迟到的失败回报不算引擎坏了
+        if (!shown || released) return
         Log.i(TAG, "cat hidden: $reason")
+        failed = true
         ready = false
+        if (hasFocus()) clearFocus()
         isFocusable = false
         visibility = GONE
     }
@@ -240,9 +320,8 @@ class CatView @JvmOverloads constructor(
 
     /** 销毁前调（Activity.onDestroy）：WebView 得先从视图树摘下来再 destroy */
     fun release() {
-        val w = web ?: return
-        removeView(w)
-        w.destroy()
+        released = true
+        stopEngine()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

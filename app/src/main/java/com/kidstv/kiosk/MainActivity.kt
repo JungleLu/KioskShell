@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
     private var diagOpen = false
 
     /**
-     * 刚从菜单里跳去二级页面（观看时长 / 按键诊断），回来要把菜单补回来。
+     * 刚从菜单里跳去二级页面（通用设置 / 按键诊断），回来要把菜单补回来。
      *
      * 踩过的坑：家长菜单是 `AlertDialog.setItems()` 弹的，**点中任何一项对话框就自动关了**。
      * 二级页面按返回只是 `finish()`，回到桌面时菜单早已不在，家长只能重新点左下角「家长」
@@ -146,6 +146,7 @@ class MainActivity : AppCompatActivity() {
             )
         )
         FocusFx.attach(cat, stateAnim = R.animator.pill_state)
+        applyCatSettings()
         // 焦点走到哪，猫看到哪；落到应用卡片上会好奇
         binding.root.viewTreeObserver.addOnGlobalFocusChangeListener { _, next -> onFocusMoved(next) }
 
@@ -168,6 +169,8 @@ class MainActivity : AppCompatActivity() {
         handler.removeCallbacks(unlockRunnable)
         launching = false
         launchPillHide.run()
+        // 设置页里可能改过「桌面小猫」「猫咪互动」开关
+        applyCatSettings()
         cat.setRunning(true)
         // 设置页里可能改过「界面动效」开关
         FocusFx.applyMotion(binding.parentBtn, R.animator.pill_state)
@@ -192,6 +195,7 @@ class MainActivity : AppCompatActivity() {
         Timer.setWatching(false)
         refreshTarget()
         refreshTimeInfo()
+        keepFocus()
 
         // 固件按属性直启桌面的机型（实测创维酷开）：回到儿童桌面就把属性补回自己。
         // 能力探测是进程内缓存的，普通机型这里只是一次布尔判断。
@@ -555,6 +559,22 @@ class MainActivity : AppCompatActivity() {
         return tray
     }
 
+    /** 按「桌面小猫」「猫咪互动」调整小猫和它身后的暖光 */
+    private fun applyCatSettings() {
+        if (!::cat.isInitialized) return
+        cat.applySettings()
+        // 猫关掉时连身后那汪暖光一起藏掉，右下角不留一块空光斑
+        binding.catSlot.visibility =
+            if (Config.catEnabled) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    /** 猫被关掉 / 不能互动时，焦点如果原来停在猫上会丢：补回到上次选中的卡片，没有卡片就给「家长」 */
+    private fun keepFocus() {
+        if (currentFocus != null) return
+        val remembered = appCards.firstOrNull { it.tag == lastCardTag }
+        (remembered ?: appCards.firstOrNull() ?: binding.parentBtn).requestFocus()
+    }
+
     /** 焦点变化 → 小猫：落到应用卡片上好奇地看一眼；不管落到哪，眼神都跟过去 */
     private fun onFocusMoved(next: android.view.View?) {
         if (next == null || !::cat.isInitialized) return
@@ -779,7 +799,7 @@ class MainActivity : AppCompatActivity() {
         fun add(label: String, icon: Int) {
             items.add(MenuPanel.Item(label, icon) { handleMenu(label) })
         }
-        add("观看时长", R.drawable.ic_clock)
+        add("通用设置", R.drawable.ic_clock)
         add("选择应用", R.drawable.ic_apps)
         add("修改密码", R.drawable.ic_lock)
         // 只选了一个应用时，这里给家长一个"直接进去"的快捷方式；
@@ -872,7 +892,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleMenu(item: String) {
         when {
             item == "打开应用" -> launchTarget()
-            item == "观看时长" -> openTimeSettings()
+            item == "通用设置" -> openTimeSettings()
             item.startsWith("悬浮窗权限") -> requestOverlayPermission()
             item == "开机自启检查" -> showBootSelfCheck()
             item == "开启儿童桌面" -> enterKiosk()
@@ -1059,7 +1079,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun watchServiceOn(): Boolean = Kiosk.isWatchServiceEnabled(this)
 
-    // ---------- 观看时长 ----------
+    // ---------- 通用设置 ----------
 
     private fun openTimeSettings() {
         suppressAuto = true
@@ -1162,7 +1182,7 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * 切换主题（皮肤）。选完落盘 + recreate，全局立即生效：
-     * 桌面、休息页、时长设置、所有弹窗都跟着换。
+     * 桌面、休息页、通用设置、所有弹窗都跟着换。
      */
     private fun showThemePicker() {
         val values = arrayOf(KioskTheme.CREAM, KioskTheme.SPACE)

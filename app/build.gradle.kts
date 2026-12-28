@@ -11,8 +11,8 @@ android {
         applicationId = "com.kidstv.kiosk"
         minSdk = 21
         targetSdk = 34
-        versionCode = 45
-        versionName = "1.44"
+        versionCode = 46
+        versionName = "1.45"
     }
 
     buildTypes {

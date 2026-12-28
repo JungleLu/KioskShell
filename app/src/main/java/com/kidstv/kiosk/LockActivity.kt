@@ -143,6 +143,7 @@ class LockActivity : AppCompatActivity() {
 
         cat = CatView(this)
         FocusFx.attach(cat, stateAnim = R.animator.pill_state)
+        applyCatSettings()
         mode = intent.getStringExtra(EXTRA_MODE) ?: MODE_REST
         applyMode()
 
@@ -183,8 +184,10 @@ class LockActivity : AppCompatActivity() {
         // 长按菜单键中途被打断（门禁弹窗盖上来）后手势会卡住：复位
         unlockKeyHeld = false
         handler.removeCallbacks(unlockRunnable)
+        applyCatSettings()
         if (::cat.isInitialized) cat.setRunning(true)
         refresh()
+        keepFocus()
         // 声音检查只排一次：每 8 秒 reassertLock 会再走一次 onResume
         if (!probeScheduled) {
             probeScheduled = true
@@ -235,6 +238,20 @@ class LockActivity : AppCompatActivity() {
     }
 
     // ---------------- 界面 ----------------
+
+    /** 按「桌面小猫」「猫咪互动」调整小猫和它身后的暖光（两个位置的盒子都管） */
+    private fun applyCatSettings() {
+        if (!::cat.isInitialized) return
+        cat.applySettings()
+        val vis = if (Config.catEnabled) View.VISIBLE else View.GONE
+        binding.catSlotRest.visibility = vis
+        binding.catSlotNight.visibility = vis
+    }
+
+    /** 猫被关掉 / 不能互动时，焦点如果原来停在猫上会丢：补回到左下角「家长」 */
+    private fun keepFocus() {
+        if (currentFocus == null) binding.parentBtn.requestFocus()
+    }
 
     /** 按模式挑一块版面，并把小猫搬到对应的位置上（猫只有一个） */
     private fun applyMode() {

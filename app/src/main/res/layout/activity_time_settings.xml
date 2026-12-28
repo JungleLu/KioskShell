@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  观看时长设置（v1.44）：一列 9 行放不下一屏（最上面一行会被顶出去），改成两列网格。
-  左列：总开关 + 三个时长 + 清零；右列：验证方式、开机自动进、语音、动效、试听、恢复默认。
+  通用设置（v1.44）：一列 9 行放不下一屏（最上面一行会被顶出去），改成两列网格。
+  左列：总开关 + 三个时长 + 清零 + 桌面小猫 + 猫咪互动；右列：验证方式、开机自动进、语音、动效、试听、恢复默认。
   方向键规则在代码里：上下在列内走，左列走到头接到右列；左右是调数值，不换列。
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -99,6 +99,20 @@
 
                     <include
                         android:id="@+id/rowReset"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowCat"
+                        layout="@layout/item_time_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp" />
+
+                    <include
+                        android:id="@+id/rowCatInteract"
                         layout="@layout/item_time_row"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

@@ -9,13 +9,13 @@ import com.kidstv.kiosk.databinding.ActivityTimeSettingsBinding
 import com.kidstv.kiosk.databinding.ItemTimeRowBinding
 
 /**
- * 观看时长设置页。
+ * 通用设置页。
  *
  * 用左右键改数值而不是「点一下跳一档」：电视上一堆选项滚起来会让人失去耐心，
  * 左右加减更接近遥控器的心智。改完立即写 Config，Timer 下一秒就按新参数判定。
  *
  * 版式（v1.44）：原来一列 9 行，540dp 高的电视放不下，最上面一行会被顶出屏幕。改成两列网格：
- * 上下键先走左列（总开关、三个时长、清零），走到头接到右列（验证方式、自动进、语音、动效、
+ * 上下键先走左列（总开关、三个时长、清零、桌面小猫、猫咪互动），走到头接到右列（验证方式、自动进、语音、动效、
  * 试听、恢复默认），再往下是「返回」。左右只调数值，不换列。
  */
 class TimeSettingsActivity : AppCompatActivity() {
@@ -30,6 +30,7 @@ class TimeSettingsActivity : AppCompatActivity() {
     private val order: List<View> by lazy {
         listOf(
             b.rowMaster.root, b.rowSingle.root, b.rowRest.root, b.rowDaily.root, b.rowReset.root,
+            b.rowCat.root, b.rowCatInteract.root,
             b.rowGate.root, b.rowAuto.root, b.rowVoice.root, b.rowMotion.root, b.rowPreview.root,
             b.rowDefault.root, b.btnBack,
         )
@@ -73,6 +74,12 @@ class TimeSettingsActivity : AppCompatActivity() {
         }
         bindStepRow(b.rowMotion) {
             Config.motionEnabled = !Config.motionEnabled
+        }
+        bindStepRow(b.rowCat) {
+            Config.catEnabled = !Config.catEnabled
+        }
+        bindStepRow(b.rowCatInteract) {
+            Config.catInteractionEnabled = !Config.catInteractionEnabled
         }
 
         b.rowPreview.root.setOnClickListener { Voice.preview(this) }
@@ -178,6 +185,8 @@ class TimeSettingsActivity : AppCompatActivity() {
         Config.gateMode = "pin"
         Config.voiceEnabled = true
         Config.motionEnabled = true
+        Config.catEnabled = true
+        Config.catInteractionEnabled = true
     }
 
     private fun render() {
@@ -226,6 +235,16 @@ class TimeSettingsActivity : AppCompatActivity() {
         b.rowMotion.rowValue.text =
             getString(if (Config.motionEnabled) R.string.value_on else R.string.value_off)
         b.rowMotion.rowHint.text = "◀ ▶"
+
+        b.rowCat.rowLabel.text = getString(R.string.row_cat)
+        b.rowCat.rowValue.text = if (Config.catEnabled) on else off
+        b.rowCat.rowHint.text = "◀ ▶"
+
+        // 「桌面小猫」关着时互动这一行淡一点：值能先改，只是猫不在时不起作用
+        b.rowCatInteract.rowLabel.text = getString(R.string.row_cat_interact)
+        b.rowCatInteract.rowValue.text = if (Config.catInteractionEnabled) on else off
+        b.rowCatInteract.rowHint.text = "◀ ▶"
+        b.rowCatInteract.root.alpha = if (Config.catEnabled) 1f else 0.5f
 
         b.rowPreview.rowLabel.text = getString(R.string.row_preview)
         b.rowPreview.rowValue.text = ""

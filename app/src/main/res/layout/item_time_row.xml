@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  观看时长设置里的一行（v1.44）：标签 | 提示 | 值。
+  通用设置里的一行（v1.44）：标签 | 提示 | 值。
   高度固定 48dp、单行 —— 两列网格要靠它对齐。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
