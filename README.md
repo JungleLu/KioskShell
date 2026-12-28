@@ -31,15 +31,7 @@
 > 不知道 IP：先跑 `discover`，它会把你的地址和该敲的命令直接打出来；或在电视上 `设置 → 网络 → 当前网络` 里看。
 > 设备一旦连上，后面的命令都可以省略 IP。
 
-### 方式一：让 AI 帮你装（最省事）
-
-把这句话发给 Claude Code / Cursor / WorkBuddy 之类的 AI 助手（把 IP 换成你电视的）：
-
-> 读一下这个仓库的 `SKILL.md`，按它的步骤把我的电视装成儿童桌面，电视 IP 是 `192.168.1.50`
-
-它会自己连接、体检、装包、开权限、验证，装完告诉你怎么用。
-
-### 方式二：自己敲三条命令
+### 方式一：自己敲三条命令
 
 | 做什么 | Windows | macOS / Linux |
 |---|---|---|
@@ -52,7 +44,7 @@
 只需要 Python 3 和 adb，Windows / macOS / Linux 同一套命令。Windows 上 `python` 如果不是命令，换成 `py -3`。
 没装 adb：macOS `brew install --cask android-platform-tools`；Windows 装 [Platform-Tools](https://developer.android.com/tools/releases/platform-tools) 后加进 PATH。
 
-### 方式三：完全不想碰命令行
+### 方式二：完全不想碰命令行
 
 1. 从 [Releases](https://github.com/JungleLu/KioskShell/releases/latest) 下载 `KioskShell-v*-debug.apk`，拷到 U 盘，插电视安装
 2. 电视上打开「儿童桌面」，点首页**左下角「家长」**，输密码 `123456`（长按遥控器菜单键 2 秒也能进，但有些电视根本不把这个键发给应用）
